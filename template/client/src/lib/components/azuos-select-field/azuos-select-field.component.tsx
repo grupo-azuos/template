@@ -1,6 +1,10 @@
 import { type LucideIcon } from 'lucide-react';
 
 import { cn } from '../../utils/cn.util';
+import {
+  AzuosComboboxField,
+  NO_OPTIONS_LABEL,
+} from '../azuos-combobox-field/azuos-combobox-field.component';
 import { AzuosPersonAvatar } from '../azuos-person-avatar/azuos-person-avatar.component';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 
@@ -26,14 +30,48 @@ export type AzuosSelectFieldOption = {
 
 export type AzuosSelectFieldProps = {
   data: { value: string; options: AzuosSelectFieldOption[] };
-  ui?: { placeholder?: string; ariaLabel?: string; className?: string };
+  ui?: {
+    placeholder?: string;
+    ariaLabel?: string;
+    className?: string;
+    /** O que a lista diz quando não tem opção nenhuma. */
+    noOptionsLabel?: string;
+  };
   state?: { isDisabled?: boolean };
   actions: { onChange: (value: string) => void };
 };
 
+/* A frase da lista sem opção nenhuma mora no combobox (ele também a usa) e sai daqui também,
+   para quem já a importava deste arquivo. */
+export { NO_OPTIONS_LABEL };
+
+/**
+ * A PARTIR DE QUANTAS OPÇÕES o seletor vira combobox com busca (regra `select-standard` e
+ * design-governance §7). Abaixo disso, ler a lista é mais rápido que digitar; acima, a pessoa
+ * rola uma lista que não cabe na tela procurando o que podia digitar. A troca é feita AQUI, e não
+ * em cada tela: a tela não sabe quantas opções o cadastro vai ter daqui a um ano.
+ */
+export const SELECT_SEARCH_FROM = 15;
+
 const EMPTY_VALUE = '__empty__';
 
 export function AzuosSelectField({ data, ui, state, actions }: AzuosSelectFieldProps) {
+  if (data.options.length >= SELECT_SEARCH_FROM) {
+    return (
+      <AzuosComboboxField
+        data={data}
+        ui={{ placeholder: ui?.placeholder, ariaLabel: ui?.ariaLabel, className: ui?.className }}
+        state={{ isDisabled: state?.isDisabled }}
+        actions={{ onChange: actions.onChange }}
+      />
+    );
+  }
+
+  return <ShortSelect data={data} ui={ui} state={state} actions={actions} />;
+}
+
+/** O seletor simples, para a lista curta: abre e mostra tudo, sem campo de busca. */
+function ShortSelect({ data, ui, state, actions }: AzuosSelectFieldProps) {
   const selectedValue = data.value === '' ? EMPTY_VALUE : data.value;
 
   /**
@@ -98,6 +136,7 @@ export function AzuosSelectField({ data, ui, state, actions }: AzuosSelectFieldP
         sideOffset={6}
         className="rounded-surface bg-popover ring-foreground/8 w-max max-w-[min(26rem,calc(100vw-2rem))] min-w-(--radix-select-trigger-width) border-transparent shadow-xl ring-1"
       >
+        <NoOptionsRow data={{ count: data.options.length }} ui={{ label: ui?.noOptionsLabel }} />
         {data.options.map((option) => (
           <OptionRow key={option.value || EMPTY_VALUE} data={{ option }} />
         ))}
@@ -149,6 +188,15 @@ function OptionLead({ data }: { data: { option?: AzuosSelectFieldOption } }) {
   if (!Icon) return null;
 
   return <Icon className="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />;
+}
+
+/** A frase da lista vazia: texto solto, não uma opção — não dá para escolher. */
+function NoOptionsRow({ data, ui }: { data: { count: number }; ui: { label?: string } }) {
+  if (data.count > 0) return null;
+
+  return (
+    <p className="text-muted-foreground px-2 py-1.5 text-sm">{ui.label ?? NO_OPTIONS_LABEL}</p>
+  );
 }
 
 /** Uma linha da lista aberta. `truncate` para a opção comprida ser cortada, não a tela. */

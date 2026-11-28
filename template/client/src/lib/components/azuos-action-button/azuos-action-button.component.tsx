@@ -2,6 +2,7 @@ import { Loader2, type LucideIcon } from 'lucide-react';
 import { tv } from 'tailwind-variants';
 
 import { cn } from '../../utils/cn.util';
+import { AzuosTooltip } from '../azuos-tooltip/azuos-tooltip.component';
 import { Button } from '../ui/button';
 
 /**
@@ -40,8 +41,11 @@ export const azuosActionButton = tv({
       lg: 'control-lg',
     },
     /* Botão só de ícone é quadrado: a largura acompanha a ALTURA, e não o ícone dentro — senão a
-       lixeira fica mais estreita que o lápis ao lado, numa fileira que deveria ser uma régua só. */
-    isIconOnly: { true: '', false: '' },
+       lixeira fica mais estreita que o lápis ao lado, numa fileira que deveria ser uma régua só.
+       E ele NÃO ENCOLHE (`shrink-0`, `max-w-none`, sem respiro lateral): na coluna estreita da
+       tabela ou no canto do card, o `max-w-full` da base o espremia, o círculo do hover ficava
+       oval e o ícone saía do meio. */
+    isIconOnly: { true: 'max-w-none shrink-0 justify-center p-0', false: '' },
   },
   compoundVariants: [
     { size: 'sm', isIconOnly: true, class: 'control-icon-sm' },
@@ -87,22 +91,25 @@ export function AzuosActionButton({ data, ui, state, actions }: AzuosActionButto
   const { isBusy, isDisabled } = resolveState(state);
   const { Icon, label, accessibleName } = resolveContent(data, ui, isBusy);
 
+  /* Só ícone: o nome aparece no balão do projeto (`AzuosTooltip`), e não no `title` do
+     navegador — que demora, some no toque e tem a cara de cada sistema operacional. */
   return (
-    <Button
-      type="button"
-      size={buttonSize(ui)}
-      disabled={isBusy || isDisabled}
-      aria-busy={isBusy}
-      aria-pressed={state?.isPressed}
-      aria-label={accessibleName}
-      title={accessibleName}
-      onClick={actions?.onClick}
-      className={buttonClassName(ui)}
-    >
-      <ButtonIcon data={{ Icon }} state={{ isBusy }} />
-      {/* Rótulo longo numa coluna estreita: corta com "…" em vez de estourar a coluna. */}
-      {label ? <span className="min-w-0 truncate">{label}</span> : null}
-    </Button>
+    <AzuosTooltip data={{ content: accessibleName }}>
+      <Button
+        type="button"
+        size={buttonSize(ui)}
+        disabled={isBusy || isDisabled}
+        aria-busy={isBusy}
+        aria-pressed={state?.isPressed}
+        aria-label={accessibleName}
+        onClick={actions?.onClick}
+        className={buttonClassName(ui)}
+      >
+        <ButtonIcon data={{ Icon }} state={{ isBusy }} />
+        {/* Rótulo longo numa coluna estreita: corta com "…" em vez de estourar a coluna. */}
+        {label ? <span className="min-w-0 truncate">{label}</span> : null}
+      </Button>
+    </AzuosTooltip>
   );
 }
 

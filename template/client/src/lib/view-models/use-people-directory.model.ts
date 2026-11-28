@@ -24,6 +24,7 @@ export function usePeopleDirectoryModel(): void {
       directory.data.people.map((person) => ({
         id: person.id,
         name: person.name || person.email,
+        email: person.email,
         avatarUrl: person.avatarUrl,
       })),
     );

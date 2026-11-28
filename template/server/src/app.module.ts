@@ -11,6 +11,7 @@ import { AppConfigModule } from './lib/config/app-config.module';
 import { DbModule } from './lib/db/db.module';
 import { DashboardBoardsModule } from './modules/dashboard-boards/dashboard-boards.module';
 import { HistoryModule } from './modules/history/history.module';
+import { HolidaysModule } from './modules/holidays/holidays.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { UsersModule } from './modules/users/users.module';
@@ -48,6 +49,7 @@ const CLIENT_DIST = join(__dirname, '..', '..', 'client', 'dist');
     NotificationsModule,
     UsersModule,
     DashboardBoardsModule,
+    HolidaysModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_PIPE, useClass: ZodValidationPipe }],

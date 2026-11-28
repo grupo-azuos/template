@@ -61,7 +61,7 @@ export const LongErrorInNarrowColumn: Story = {
     state: { error: 'A senha precisa ter ao menos 8 caracteres' },
   },
   render: (args) => (
-    <div className="w-56 border border-dashed border-ink-300 p-2">
+    <div className="border-ink-300 w-56 border border-dashed p-2">
       <AzuosRichTextField {...args} />
     </div>
   ),
@@ -75,32 +75,15 @@ export const Required: Story = {
   },
 };
 
-/** Data: o seletor do próprio navegador. */
-export const DateType: Story = {
-  args: {
-    data: { label: 'Data de admissão', name: 'admissionDate', value: '2026-04-07' },
-    ui: { type: 'date' },
-  },
-};
-
-/** Mês: o seletor de mês e ano do navegador, para filtrar um calendário. */
-export const MonthType: Story = {
-  args: {
-    data: { label: 'Mês do calendário', name: 'month', value: '2026-12' },
-    ui: { type: 'month' },
-  },
-};
-
 /** A dica de onde o valor veio, nos três tons. */
 export const WithCalculatedHint: Story = {
   args: {
     data: {
       label: 'Vencimento',
       name: 'probation1End',
-      value: '2026-05-21',
+      value: '21/05/2026',
       hint: { text: 'Calculado: 45 dias a partir do início.', tone: 'calculated' },
     },
-    ui: { type: 'date' },
   },
 };
 

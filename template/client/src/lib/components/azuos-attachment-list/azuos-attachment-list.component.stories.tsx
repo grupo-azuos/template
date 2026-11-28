@@ -85,3 +85,18 @@ export const LongFileName: Story = {
     </div>
   ),
 };
+
+/**
+ * Endereço que expira: o clique em abrir ou baixar pede o endereço na hora (`onResolveUrl`), em
+ * vez de usar o que veio com a lista.
+ */
+export const ResolvedOnClick: Story = {
+  args: {
+    data: { attachments: ATTACHMENTS },
+    actions: {
+      onRemove: fn(),
+      onResolveUrl: fn(() => Promise.resolve('https://example.com/arquivo.pdf')),
+      onResolveError: fn(),
+    },
+  },
+};

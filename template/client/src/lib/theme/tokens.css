@@ -641,6 +641,24 @@
 }
 
 /* ==========================================================================
+   A COLUNA PRESA À DIREITA DA TABELA (a das ações da linha).
+
+   Na tabela larga que rola para o lado, o menu da linha continua à vista. Presa, a célula
+   precisa de FUNDO (o do card): sem ele, o texto que rola por baixo apareceria através do botão.
+   E no hover da linha ela leva o mesmo véu da linha POR CIMA do fundo — o véu é transparente,
+   e só o fundo dele deixaria a célula presa mais clara que o resto da linha.
+   ========================================================================== */
+@utility table-sticky-end {
+  position: sticky;
+  right: 0;
+  background-color: var(--card);
+
+  tr:hover > & {
+    background-image: linear-gradient(var(--hover-veil), var(--hover-veil));
+  }
+}
+
+/* ==========================================================================
    A GRADE DE CARTÕES DAS LISTAS.
 
    De 1 a 4 cartões por linha, e quem decide quantos é o ESPAÇO QUE A LISTA TEM, não a largura

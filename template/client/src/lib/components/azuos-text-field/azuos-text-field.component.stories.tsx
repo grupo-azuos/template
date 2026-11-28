@@ -61,7 +61,7 @@ export const LongErrorInNarrowColumn: Story = {
     state: { error: 'A senha precisa ter ao menos 8 caracteres' },
   },
   render: (args) => (
-    <div className="w-56 border border-dashed border-ink-300 p-2">
+    <div className="border-ink-300 w-56 border border-dashed p-2">
       <AzuosTextField {...args} />
     </div>
   ),
@@ -70,11 +70,6 @@ export const LongErrorInNarrowColumn: Story = {
 /** Obrigatório: o `*` é só CSS, o rótulo continua limpo para o leitor de tela. */
 export const Required: Story = {
   args: { data: { label: 'Título', name: 'title', value: '', isRequired: true } },
-};
-
-/** `date` entra como tipo, não como componente novo: só o `type` do input muda. */
-export const DateType: Story = {
-  args: { data: { label: 'Prazo', name: 'dueDate', value: '2026-10-20' }, ui: { type: 'date' } },
 };
 
 /**

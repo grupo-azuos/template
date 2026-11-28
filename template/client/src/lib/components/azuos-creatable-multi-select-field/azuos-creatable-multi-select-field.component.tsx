@@ -98,7 +98,8 @@ export function AzuosCreatableMultiSelectField({
   };
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    /* `modal`: dentro de um diálogo, sem isso a lista não rola (ver `AzuosComboboxField`). */
+    <Popover open={isOpen} onOpenChange={setIsOpen} modal>
       <PopoverTrigger asChild>
         <button
           type="button"

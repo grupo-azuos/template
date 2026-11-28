@@ -225,7 +225,7 @@ function CalendarButton({
 }) {
   return (
     <InputGroupAddon align="inline-end">
-      <Popover open={state.isOpen} onOpenChange={actions.onOpenChange}>
+      <Popover open={state.isOpen} onOpenChange={actions.onOpenChange} modal>
         <PopoverTrigger asChild>
           <InputGroupButton
             size="icon-sm"

@@ -28,6 +28,24 @@ describe('AzuosActionButton', () => {
     expect(screen.queryByText('Excluir tarefa')).not.toBeInTheDocument();
   });
 
+  // feliz
+  /* O ícone fica no meio do quadrado: o botão só de ícone não encolhe na coluna estreita. */
+  it('keeps the icon-only button square and centred, with the name in the project tooltip', async () => {
+    render(
+      <AzuosActionButton
+        data={{ label: 'Excluir tarefa' }}
+        ui={{ icon: Trash2, isIconOnly: true, size: 'sm' }}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Excluir tarefa' });
+
+    expect(button).toHaveClass('control-icon-sm', 'shrink-0', 'max-w-none', 'justify-center');
+    expect(button).not.toHaveAttribute('title');
+    await userEvent.hover(button);
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Excluir tarefa');
+  });
+
   // triste
   /* Dois cliques em "Excluir" seriam duas requisições. */
   it('locks while loading and shows the loading label', async () => {

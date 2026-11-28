@@ -1,4 +1,5 @@
 import { type Meta, type StoryObj } from '@storybook/react';
+import { Clock } from 'lucide-react';
 import { fn } from 'storybook/test';
 
 import { AzuosKanbanColumn } from './azuos-kanban-column.component';
@@ -48,6 +49,15 @@ export const Empty: Story = {
 /** Sem "Adicionar": a tela não permite criar direto nesta coluna. */
 export const WithoutAdd: Story = {
   args: { actions: { onDropItem: fn() } },
+};
+
+/** Etapa cadastrável: o ícone dela, um sotaque da marca e o lápis de editar. */
+export const WithIconAndEdit: Story = {
+  args: {
+    data: { title: 'Aguardando cliente', count: 2 },
+    ui: { tone: 'plum', icon: Clock },
+    actions: { onDropItem: fn(), onEdit: fn() },
+  },
 };
 
 /** Caso limite: título comprido e muitos cartões. */

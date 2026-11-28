@@ -2,7 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { type AzuosArchivedListProps, AzuosArchivedList } from './azuos-archived-list.component';
+import {
+  type AzuosArchivedListProps,
+  AzuosArchivedList,
+  removedCount,
+} from './azuos-archived-list.component';
 
 const ITEM = {
   key: 'attachment:9',
@@ -14,7 +18,7 @@ const ITEM = {
 
 function props(overrides: Partial<AzuosArchivedListProps> = {}): AzuosArchivedListProps {
   return {
-    data: { title: 'Removidos deste alvará', items: [ITEM] },
+    data: { title: 'Removidos desta tarefa', items: [ITEM] },
     state: { isLoading: false, restoringKey: null, error: null },
     actions: { onOpenChange: vi.fn(), onRestore: vi.fn() },
     ...overrides,
@@ -22,7 +26,7 @@ function props(overrides: Partial<AzuosArchivedListProps> = {}): AzuosArchivedLi
 }
 
 async function open() {
-  await userEvent.click(screen.getByRole('button', { name: /Removidos deste alvará/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Removidos desta tarefa/ }));
 }
 
 describe('AzuosArchivedList', () => {
@@ -36,6 +40,25 @@ describe('AzuosArchivedList', () => {
 
     expect(view.actions.onOpenChange).toHaveBeenCalledWith(true);
     expect(screen.getByText('alvara-bombeiro.pdf')).toBeInTheDocument();
+  });
+
+  // feliz
+  /* Muitos removidos: a lista tem altura máxima e rola por dentro, com a contagem em cima. */
+  it('counts the removed items and keeps a long list scrolling inside its box', async () => {
+    const items = Array.from({ length: 30 }, (_, index) => ({
+      ...ITEM,
+      key: `attachment:${index}`,
+    }));
+    render(<AzuosArchivedList {...props({ data: { title: 'Removidos desta tarefa', items } })} />);
+    await open();
+
+    expect(screen.getByText('30 removidos')).toBeInTheDocument();
+    expect(screen.getByRole('list')).toHaveClass('max-h-64', 'overflow-y-auto');
+  });
+
+  // triste
+  it('says one removed in the singular', () => {
+    expect(removedCount(1)).toBe('1 removido');
   });
 
   // feliz
@@ -54,7 +77,7 @@ describe('AzuosArchivedList', () => {
     const { rerender } = render(
       <AzuosArchivedList
         {...props({
-          data: { title: 'Removidos deste alvará', items: [{ ...ITEM, canRestore: false }] },
+          data: { title: 'Removidos desta tarefa', items: [{ ...ITEM, canRestore: false }] },
         })}
       />,
     );
@@ -62,7 +85,7 @@ describe('AzuosArchivedList', () => {
     expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
 
     rerender(
-      <AzuosArchivedList {...props({ data: { title: 'Removidos deste alvará', items: [] } })} />,
+      <AzuosArchivedList {...props({ data: { title: 'Removidos desta tarefa', items: [] } })} />,
     );
     expect(screen.getByText('Nada foi removido.')).toBeInTheDocument();
   });
@@ -91,7 +114,7 @@ describe('AzuosArchivedList', () => {
       <AzuosArchivedList
         {...props({
           data: {
-            title: 'Removidos deste alvará',
+            title: 'Removidos desta tarefa',
             items: [ITEM, { ...ITEM, key: 'conversation:5', label: 'Protocolo entregue' }],
           },
           state: { isLoading: false, restoringKey: 'attachment:9', error: null },

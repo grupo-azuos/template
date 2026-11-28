@@ -1,5 +1,5 @@
 import { type Meta, type StoryObj } from '@storybook/react';
-import { Archive, Pencil, Trash2 } from 'lucide-react';
+import { Archive, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 
 import { AzuosActionMenu } from './azuos-action-menu.component';
 
@@ -36,3 +36,34 @@ export const IconOnly: Story = { args: { ui: { isIconOnly: true } } };
 
 /** Travado enquanto a linha salva. */
 export const Disabled: Story = { args: { state: { isDisabled: true } } };
+
+/** Um item que é LINK ("Abrir no portal", em outra aba) e um travado, enquanto a ação anda. */
+export const WithLinkAndDisabled: Story = {
+  args: {
+    ui: { isIconOnly: true },
+    data: {
+      label: 'Ações da tarefa Fechar o mês',
+      items: [
+        { id: 'edit', label: 'Editar', icon: Pencil },
+        { id: 'archive', label: 'Arquivar', icon: Archive, isDisabled: true },
+        {
+          id: 'portal',
+          label: 'Abrir no portal',
+          icon: ExternalLink,
+          href: 'https://example.com',
+          target: '_blank',
+        },
+      ],
+    },
+  },
+};
+
+/** Caso limite: o menu na célula estreita da tabela — o quadrado não encolhe nem sai do meio. */
+export const InNarrowCell: Story = {
+  args: { ui: { isIconOnly: true } },
+  render: (args) => (
+    <div className="flex w-10 justify-end">
+      <AzuosActionMenu {...args} />
+    </div>
+  ),
+};

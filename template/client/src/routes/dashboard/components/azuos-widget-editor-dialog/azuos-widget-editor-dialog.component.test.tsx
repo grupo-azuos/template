@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type SavedFilter, type Widget } from '@template/shared/schemas/dashboard-board.schema';
@@ -19,6 +19,58 @@ import {
 } from './widget-editor.util';
 
 /* As fontes são as de EXEMPLO do template (`dashboard-sources.ts`): tarefas e o movimento. */
+describe('calendar view in the editor', () => {
+  // feliz
+  it('lets a calendar block choose the view it opens in, and saves it', () => {
+    const props = makeProps({ ...WIDGET, title: '' }, true);
+    render(<AzuosWidgetEditorDialog {...props} />);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Agenda' }));
+    const views = screen.getByRole('group', { name: 'Visão em que o calendário abre' });
+    fireEvent.click(within(views).getByRole('button', { name: 'Semana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar bloco' }));
+
+    expect(props.actions.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'agenda', calendarView: 'week' }),
+    );
+  });
+
+  // triste
+  it('offers no calendar view to a block that is not a calendar', () => {
+    render(<AzuosWidgetEditorDialog {...makeProps({ ...WIDGET, title: '' }, true)} />);
+
+    expect(
+      screen.queryByRole('group', { name: 'Visão em que o calendário abre' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('clickable items in the editor', () => {
+  // feliz
+  /* A frase diz QUAL lista o clique abre: quem monta sabe o que está prometendo. */
+  it('lets a block with items stop being clickable, naming the list the click opens', () => {
+    const props = makeProps({ ...WIDGET, kind: 'column', title: '' }, true);
+    render(<AzuosWidgetEditorDialog {...props} />);
+
+    const checkbox = screen.getByRole('checkbox', { name: /Itens clicáveis/ });
+    expect(screen.getByText(/abre a lista de Tarefas/)).toBeInTheDocument();
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar bloco' }));
+
+    expect(props.actions.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ isClickable: false }),
+    );
+  });
+
+  // triste
+  it('offers no click to a block without items, like the line in time', () => {
+    render(<AzuosWidgetEditorDialog {...makeProps({ ...WIDGET, title: '' }, true)} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Linha' }));
+
+    expect(screen.queryByRole('checkbox', { name: /Itens clicáveis/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('agenda in the editor', () => {
   // feliz
   it('groups an agenda by day with this month as window, shown instead of the period', () => {

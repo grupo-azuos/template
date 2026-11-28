@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cellItemOf, itemOfLabel, sankeyItemOf, timeItemOf } from './widget-items.util';
+import { cellItemOf, dayItemOf, itemOfLabel, sankeyItemOf, timeItemOf } from './widget-items.util';
 
 const SERIES = [{ key: 'ana@x', label: 'Ana Souza', value: 3 }];
 const CELLS = [
@@ -35,5 +35,18 @@ describe('the item of a click', () => {
     expect(itemOfLabel(SERIES, 'Sem nome')).toEqual({ key: 'Sem nome', label: 'Sem nome' });
     expect(sankeyItemOf(CELLS, 'x:nada')).toBeNull();
     expect(timeItemOf(SERIES, '2026-11-01T12:00:00.000Z')).toBeNull();
+  });
+});
+
+describe('dayItemOf', () => {
+  // feliz
+  /* O dia clicado num calendário do painel: a chave é o dia, o rótulo, o dia escrito. */
+  it('keeps the day as the key and writes it for whoever reads the drill', () => {
+    expect(dayItemOf('2026-11-05')).toEqual({ key: '2026-11-05', label: '05/11/2026' });
+  });
+
+  // triste
+  it('writes the dash for something that is not a day, keeping it as the key', () => {
+    expect(dayItemOf('ontem')).toEqual({ key: 'ontem', label: '—' });
   });
 });

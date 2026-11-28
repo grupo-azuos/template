@@ -102,7 +102,8 @@ export function AzuosMultiSelectField({ data, ui, state, actions }: AzuosMultiSe
   };
 
   return (
-    <Popover open={isOpen} onOpenChange={changeOpen}>
+    /* `modal`: dentro de um diálogo, sem isso a lista não rola (ver `AzuosComboboxField`). */
+    <Popover open={isOpen} onOpenChange={changeOpen} modal>
       <PopoverTrigger
         type="button"
         disabled={state?.isDisabled}

@@ -53,12 +53,12 @@ export const TwoCards: Story = {
 };
 
 /**
- * Caso limite: cinco cartões. A grade quebra para a linha de baixo em vez de espremer cinco
- * colunas — quatro é o limite do que se compara de relance.
+ * Caso limite: cinco cartões. Passou de quatro, a fileira vira faixa que desliza, com setas nas
+ * pontas — uma linha só, em vez de cartões quebrando para baixo.
  */
-export const FiveCardsWrap: Story = {
+export const FiveCardsSlide: Story = {
   render: () => (
-    <AzuosStatCardGrid>
+    <AzuosStatCardGrid ui={{ ariaLabel: 'Resumo das tarefas' }}>
       {['Total', 'A fazer', 'Em andamento', 'Concluídas', 'Atrasadas'].map((label, index) => (
         <AzuosContentCard
           key={label}

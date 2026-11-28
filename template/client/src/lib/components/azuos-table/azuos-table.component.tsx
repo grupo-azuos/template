@@ -1,6 +1,7 @@
-import { type ComponentProps, type ReactNode } from 'react';
+import { type ComponentProps, type ReactNode, useRef, useState } from 'react';
 
 import { cn } from '../../utils/cn.util';
+import { AzuosTooltip } from '../azuos-tooltip/azuos-tooltip.component';
 import {
   Table,
   TableBody,
@@ -13,8 +14,20 @@ import {
 } from '../ui/table';
 
 /**
- * A TABELA DA CASA: o `ui/table` do shadcn dentro de uma superfície (raio, borda, fundo e sombra de
+ * A TABELA DA CASA: o `ui/table` do shadcn dentro de uma superfície (raio, fundo e sombra de
  * cartão), com um rodapé opcional para a fonte do dado e a contagem.
+ *
+ * AS REGRAS DA LINHA, iguais em todo sistema (o paralegal é a régua):
+ * - o cabeçalho é FRASE, em cinza, sem faixa de fundo ("Responsável", nunca "RESPONSÁVEL");
+ * - o que mora numa célula — texto, selo, número — NÃO leva borda nem caixa em volta: a linha
+ *   já é a moldura. Selo é o `AzuosStatusBadge` (fundo claro do tom, sem borda); valor vazio é o
+ *   traço do `AzuosTableText`, nunca uma caixinha escrita "Não definido";
+ * - texto livre (nome, cidade, grupo) passa pelo `AzuosTableText` com a LARGURA MÁXIMA da coluna
+ *   (`max-w-72` no nome, `max-w-36` no resto): ele corta com "…" numa linha só, em vez de quebrar
+ *   o nome em três linhas enquanto sobra espaço noutra coluna;
+ * - a AÇÃO DA LINHA é só ícone, na coluna estreita e presa à direita (`AzuosTableActionsHead` +
+ *   `AzuosTableActionsCell`): o menu de três pontinhos (`AzuosActionMenu` com `isIconOnly`) e, se
+ *   houver, a ação principal como `AzuosActionButton` só ícone, com o nome no balão.
  *
  * Tudo isto normalmente acaba editado à mão dentro de `ui/table` — e some no próximo `shadcn add`.
  * Aqui o `ui/` fica original e a aparência mora neste arquivo, nas peças nomeadas abaixo. Quem usa
@@ -52,7 +65,7 @@ export function AzuosTable({
       </Table>
 
       {footer ? (
-        <div className="border-border text-muted-foreground flex items-center justify-between border-t px-6 py-3 text-xs">
+        <div className="border-border text-muted-foreground flex items-center justify-between border-t px-3 py-3 text-xs">
           {footer}
         </div>
       ) : null}
@@ -61,7 +74,7 @@ export function AzuosTable({
 }
 
 /**
- * O cabeçalho: faixa de fundo suave, letra pequena em caixa alta. O `ui/table` vem sem nada disso.
+ * O cabeçalho: sem faixa de fundo, só a divisória embaixo e a letra pequena em cinza.
  */
 export function AzuosTableHeader({ className, ...rest }: ComponentProps<typeof TableHeader>) {
   return (
@@ -76,14 +89,15 @@ export function AzuosTableHeader({ className, ...rest }: ComponentProps<typeof T
 }
 
 /**
- * A célula de cabeçalho. `h-auto` desfaz a altura fixa do shadcn: aqui quem dá a altura é o respiro
- * (`py-3.5`), o mesmo da célula de dado, para as duas alinharem.
+ * A célula de cabeçalho, escrita como FRASE (design-governance §5): caixa alta espaçada é do
+ * visual antigo e grita mais que o dado. `h-auto` desfaz a altura fixa do shadcn: aqui quem dá a
+ * altura é o respiro, e o lateral (`px-3`) é o mesmo da célula de dado, para as duas alinharem.
  */
 export function AzuosTableHead({ className, ...rest }: ComponentProps<typeof TableHead>) {
   return (
     <TableHead
       className={cn(
-        'text-ink-500 h-auto px-6 py-3.5 text-xs font-semibold tracking-widest uppercase',
+        'text-ink-500 h-auto px-3 py-2.5 text-xs font-medium',
         '[&>[role=checkbox]]:translate-y-[2px]',
         className,
       )}
@@ -106,15 +120,17 @@ export function AzuosTableRow({ className, ...rest }: ComponentProps<typeof Tabl
 }
 
 /**
- * A célula de dado. O shadcn não deixa o texto quebrar (`whitespace-nowrap`); aqui ele quebra, porque
- * nome e descrição compridos não podem alargar a tabela. Só a célula de AÇÕES (a que tem botão) fica
- * numa linha só — um par de botões quebrado em duas linhas desalinha a coluna inteira.
+ * A célula de dado, com o respiro do paralegal (`px-3 py-2`): a linha compacta deixa a coluna do
+ * nome respirar, em vez de gastar a largura em margem. O shadcn não deixa o texto quebrar
+ * (`whitespace-nowrap`); aqui ele quebra, porque descrição comprida não pode alargar a tabela — o
+ * nome, que tem de caber numa linha, vai no `AzuosTableText`. Só a célula de AÇÕES (a que tem
+ * botão) fica numa linha só — um par de botões quebrado em duas linhas desalinha a coluna inteira.
  */
 export function AzuosTableCell({ className, ...rest }: ComponentProps<typeof TableCell>) {
   return (
     <TableCell
       className={cn(
-        'px-6 py-3.5 text-sm whitespace-normal [&>[role=checkbox]]:translate-y-[2px]',
+        'px-3 py-2 text-sm whitespace-normal [&>[role=checkbox]]:translate-y-[2px]',
         '[&_button]:align-middle [&:has(button)]:whitespace-nowrap',
         className,
       )}
@@ -130,9 +146,102 @@ export function AzuosTableCell({ className, ...rest }: ComponentProps<typeof Tab
 export function AzuosTableFooter({ className, ...rest }: ComponentProps<typeof TableFooter>) {
   return (
     <TableFooter
-      className={cn('border-border text-muted-foreground px-6 py-3 text-xs font-normal', className)}
+      className={cn('border-border text-muted-foreground px-3 py-3 text-xs font-normal', className)}
       {...rest}
     />
+  );
+}
+
+export type AzuosTableTextProps = {
+  /** `empty`: o que aparece sem texto — o traço de sempre, para a coluna não ficar com um buraco. */
+  data: { text: string | null | undefined; empty?: string };
+  /**
+   * `className`: a LARGURA MÁXIMA da coluna (`max-w-72`) e o resto da aparência. É ela que segura
+   * a coluna: sem teto, o texto comprido alarga a tabela em vez de ser cortado.
+   */
+  ui?: { className?: string };
+};
+
+/**
+ * O TEXTO DE UMA CÉLULA: numa linha só, cortado com "…" quando não cabe, e o texto inteiro no
+ * balão do projeto — só quando cortou. Texto que cabe não ganha balão: dica repetindo o que já se
+ * lê é ruído.
+ *
+ * Existe porque cada tabela resolvia isso à mão, e o `truncate` dentro de um `flex` sem
+ * `min-w-0` não corta nada: o nome comprido passava por cima da coluna do lado.
+ */
+export function AzuosTableText({ data, ui }: AzuosTableTextProps) {
+  const ref = useRef<HTMLSpanElement>(null);
+  /* Estado só visual: o balão aberto enquanto o mouse está sobre um texto que foi cortado. */
+  const [isOpen, setIsOpen] = useState(false);
+  const text = data.text?.trim() ? data.text : null;
+  if (!text)
+    return <span className={cn('block truncate', ui?.className)}>{data.empty ?? '-'}</span>;
+
+  /* Mede na hora do mouse, e não no desenho: a largura muda com a janela e com a coluna. */
+  const open = () => {
+    const element = ref.current;
+    setIsOpen(Boolean(element && element.scrollWidth > element.clientWidth));
+  };
+
+  return (
+    <AzuosTooltip data={{ content: text }} state={{ isOpen }}>
+      <span
+        ref={ref}
+        data-slot="table-text"
+        onMouseEnter={open}
+        onMouseLeave={() => setIsOpen(false)}
+        className={cn('block min-w-0 truncate', ui?.className)}
+      >
+        {text}
+      </span>
+    </AzuosTooltip>
+  );
+}
+
+/**
+ * O cabeçalho da COLUNA DE AÇÕES: estreito (`w-px`, a largura do que cabe), preso à direita e sem
+ * texto à vista — "Ações" fica para o leitor de tela. Uma coluna de ação com título visível e
+ * largura própria era o que alargava a tabela.
+ */
+export function AzuosTableActionsHead({
+  className,
+  children,
+  ...rest
+}: ComponentProps<typeof TableHead>) {
+  return (
+    <AzuosTableHead
+      data-slot="table-actions-head"
+      className={cn('table-sticky-end w-px text-right', className)}
+      {...rest}
+    >
+      {children ?? <span className="sr-only">Ações</span>}
+    </AzuosTableHead>
+  );
+}
+
+/**
+ * A célula da COLUNA DE AÇÕES: estreita, numa linha só, PRESA À DIREITA (`table-sticky-end`, em
+ * `tokens.css`) — na tabela larga que rola para o lado, o menu da linha continua à vista, com o
+ * fundo do card e o véu da linha no hover. O clique nela não chega à linha clicável.
+ */
+export function AzuosTableActionsCell({
+  className,
+  children,
+  ...rest
+}: ComponentProps<typeof TableCell>) {
+  return (
+    <AzuosTableCell
+      data-slot="table-actions-cell"
+      className={cn('table-sticky-end w-px py-1 text-right whitespace-nowrap', className)}
+      /* A linha que abre o registro no clique não abre junto com a ação: o clique e a tecla na
+         coluna de ações ficam nela. */
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+      {...rest}
+    >
+      <AzuosTableActions>{children}</AzuosTableActions>
+    </AzuosTableCell>
   );
 }
 

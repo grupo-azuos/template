@@ -154,3 +154,12 @@ export const WithPeople: Story = {
     actions: { onChange: fn() },
   },
 };
+
+/** Caso limite: sem opção nenhuma, a lista diz isso em vez de "Nada encontrado". */
+export const WithoutOptions: Story = {
+  args: {
+    data: { value: '', options: [] },
+    ui: { ariaLabel: 'Etiqueta', placeholder: 'Escolha a etiqueta' },
+    actions: { onChange: fn() },
+  },
+};

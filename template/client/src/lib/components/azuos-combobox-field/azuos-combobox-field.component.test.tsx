@@ -176,4 +176,20 @@ describe('AzuosComboboxField with people', () => {
 
     expect(document.querySelector('[data-slot="avatar"]')).toBeNull();
   });
+
+  // triste
+  it('says there is nothing to choose, and not "nothing found", when there are no options', () => {
+    render(
+      <AzuosComboboxField
+        data={{ value: '', options: [] }}
+        ui={{ ariaLabel: 'Etiqueta' }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+
+    open('Etiqueta');
+
+    expect(screen.getByText('Nenhuma opção disponível')).toBeInTheDocument();
+    expect(screen.queryByText('Nada encontrado.')).toBeNull();
+  });
 });

@@ -46,6 +46,8 @@ describe('AzuosHistoryView', () => {
     render(<AzuosHistoryView {...props} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'O que eu fiz' }));
+    /* Tipo e ação moram atrás do "Filtros", como nas outras telas. */
+    await userEvent.click(screen.getByRole('button', { name: 'Filtros' }));
     fireEvent.click(screen.getByRole('combobox', { name: 'Tipo' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Tarefa' }));
 
@@ -65,5 +67,31 @@ describe('AzuosHistoryView', () => {
     expect(screen.getByText('Nada no histórico com estes filtros.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Limpar filtros/ }));
     expect(props.actions.onClearFilters).toHaveBeenCalled();
+  });
+
+  // feliz
+  /* O cartão de filtros do grupo: a busca e o período à vista, o resto atrás do "Filtros". */
+  it('uses the group filter card, keeping type and action behind the button', () => {
+    render(<AzuosHistoryView {...makeProps()} />);
+
+    expect(screen.getByRole('region', { name: 'Filtros do histórico' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Buscar' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Tipo' })).not.toBeInTheDocument();
+  });
+
+  // triste
+  /* Filtro escondido valendo não fica fora de vista: o cartão nasce aberto, com o número. */
+  it('opens with the hidden filters in sight when one of them is on', () => {
+    render(
+      <AzuosHistoryView
+        {...makeProps({ filter: { ...EMPTY_HISTORY_FILTER, targetType: 'task' } })}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Filtros · 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('combobox', { name: 'Tipo' })).toBeInTheDocument();
   });
 });
