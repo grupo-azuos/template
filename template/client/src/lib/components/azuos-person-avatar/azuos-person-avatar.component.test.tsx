@@ -57,6 +57,25 @@ describe('AzuosPersonAvatar', () => {
   });
 
   // feliz
+  /* O registro guardou o login (`createdBy` das tarefas): o rosto acha a foto pelo e-mail. */
+  it('finds the photo by the e-mail, given apart or as the name', async () => {
+    vi.stubGlobal('Image', InstantLoadImage);
+    setPeopleDirectory([
+      {
+        id: 'ana',
+        name: 'Ana Luz',
+        email: 'ana@empresa.com.br',
+        avatarUrl: 'https://example.com/ana.jpg',
+      },
+    ]);
+
+    const { container } = render(<AzuosPersonAvatar name="ana@empresa.com.br" />);
+
+    const image = await vi.waitUntil(() => container.querySelector('[data-slot="avatar-image"]'));
+    expect(image).toHaveAttribute('src', 'https://example.com/ana.jpg');
+  });
+
+  // feliz
   it('shows initials without a photo', () => {
     render(<AzuosPersonAvatar name="Rafael Camargo" />);
 

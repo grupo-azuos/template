@@ -19,6 +19,28 @@ describe('people directory', () => {
   });
 
   // feliz
+  it('finds the photo by the e-mail, also when the record kept the login as the name', () => {
+    setPeopleDirectory([
+      { id: 'ana', name: 'Ana Luz', email: 'Ana@Empresa.com.br', avatarUrl: 'https://cdn/ana.png' },
+    ]);
+
+    expect(personPhotoOf({ email: ' ana@empresa.com.br ' })).toBe('https://cdn/ana.png');
+    expect(personPhotoOf({ name: 'ana@empresa.com.br' })).toBe('https://cdn/ana.png');
+  });
+
+  // triste
+  it('falls back to the name when the e-mail is unknown, and gives nothing for a stranger', () => {
+    setPeopleDirectory([
+      { id: 'ana', name: 'Ana Luz', email: 'ana@empresa.com.br', avatarUrl: 'https://cdn/ana.png' },
+    ]);
+
+    expect(personPhotoOf({ name: 'Ana Luz', email: 'outra@empresa.com.br' })).toBe(
+      'https://cdn/ana.png',
+    );
+    expect(personPhotoOf({ name: 'bia@empresa.com.br' })).toBeNull();
+  });
+
+  // feliz
   it('tells whoever listens when the directory changes, until they leave', () => {
     const listener = vi.fn();
     const leave = subscribePeopleDirectory(listener);

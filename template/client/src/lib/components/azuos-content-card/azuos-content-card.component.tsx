@@ -59,6 +59,8 @@ export type AzuosContentCardMetric = {
 export type AzuosContentCardPerson = {
   id?: string | null;
   name: string;
+  /** O e-mail, para achar a foto quando o registro guardou o login e não o id. */
+  email?: string | null;
   avatarUrl?: string | null;
 };
 
@@ -482,6 +484,7 @@ function ContentCardFace({ person }: { person: AzuosContentCardPerson }) {
       name={person.name}
       avatarUrl={person.avatarUrl}
       personId={person.id}
+      email={person.email}
       ui={{ size: 'sm' }}
     />
   );
