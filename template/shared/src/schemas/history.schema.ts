@@ -42,6 +42,13 @@ export const HISTORY_TARGET_LABELS: Record<HistoryTargetType, string> = {
 };
 
 /**
+ * O que a busca do Histórico procura, dito com as coisas DESTE sistema: ela procura no nome que a
+ * pessoa viu (o rótulo do alvo), e aqui esse nome é o título da tarefa. Também é vocabulário:
+ * cada sistema troca ("Nome da empresa, alvará ou contrato", "Endereço do arquivo"…).
+ */
+export const HISTORY_SEARCH_PLACEHOLDER = 'Título da tarefa';
+
+/**
  * UMA LINHA DO HISTÓRICO, como a tela a mostra. A ação pode ser uma que esta versão não conhece
  * (linha escrita por uma versão mais nova): por isso é texto, e o rótulo cai no texto cru.
  */

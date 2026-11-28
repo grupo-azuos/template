@@ -2,6 +2,7 @@ import { History } from 'lucide-react';
 
 import {
   HISTORY_ACTION_LABELS,
+  HISTORY_SEARCH_PLACEHOLDER,
   HISTORY_TARGET_LABELS,
   type HistoryAction,
   type HistoryTargetType,
@@ -109,7 +110,7 @@ function Filters({ data, actions }: Pick<AzuosHistoryViewProps, 'data' | 'action
           label: 'Buscar',
           name: 'historySearch',
           value: filter.search,
-          placeholder: 'Nome da empresa, alvará ou contrato',
+          placeholder: HISTORY_SEARCH_PLACEHOLDER,
         }}
         ui={{ className: 'md:col-span-2' }}
         actions={{ onChange: (search) => actions.onFilterChange({ search }) }}
