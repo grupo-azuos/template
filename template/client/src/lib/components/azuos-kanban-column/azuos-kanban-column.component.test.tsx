@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { Clock } from 'lucide-react';
 
 import { AzuosKanbanColumn } from './azuos-kanban-column.component';
 
@@ -97,5 +98,32 @@ describe('AzuosKanbanColumn', () => {
     expect(screen.getByRole('heading', { name: 'Erro' }).parentElement?.className).toContain(
       'bg-hue-red',
     );
+  });
+
+  // feliz
+  it('shows the stage icon in a brand accent and edits the stage from the pencil', () => {
+    const onEdit = vi.fn();
+    render(
+      <AzuosKanbanColumn
+        data={{ title: 'Aguardando', count: 2 }}
+        ui={{ tone: 'plum', icon: Clock }}
+        actions={{ onEdit }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Aguardando' }));
+
+    expect(onEdit).toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Aguardando' }).querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Aguardando' }).parentElement?.className).toContain(
+      'bg-hue-plum',
+    );
+  });
+
+  // triste
+  it('offers no pencil on a stage that cannot be edited', () => {
+    render(<AzuosKanbanColumn data={{ title: 'Sem status', count: 0 }} />);
+
+    expect(screen.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument();
   });
 });
