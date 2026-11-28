@@ -8,8 +8,9 @@ import {
   type HistoryTargetType,
 } from '@template/shared/schemas/history.schema';
 
-import { AzuosClearFiltersButton } from '../../../../lib/components/azuos-clear-filters-button/azuos-clear-filters-button.component';
+import { AzuosCollapsibleFilters } from '../../../../lib/components/azuos-collapsible-filters/azuos-collapsible-filters.component';
 import { AzuosComboboxField } from '../../../../lib/components/azuos-combobox-field/azuos-combobox-field.component';
+import { AzuosFilterField } from '../../../../lib/components/azuos-filter-field/azuos-filter-field.component';
 import { AzuosDateRangeField } from '../../../../lib/components/azuos-date-range-field/azuos-date-range-field.component';
 import {
   type AzuosHistoryEntry,
@@ -97,6 +98,11 @@ export function AzuosHistoryView({ data, state, actions }: AzuosHistoryViewProps
   );
 }
 
+/**
+ * O CARTÃO DE FILTROS DO GRUPO (`AzuosCollapsibleFilters`), no mesmo desenho das outras telas: à
+ * vista a busca e o período; atrás do "Filtros", o tipo e a ação; embaixo, sempre à vista, de
+ * quem. O "Limpar filtros" fica na linha de cima.
+ */
 function Filters({ data, actions }: Pick<AzuosHistoryViewProps, 'data' | 'actions'>) {
   const { filter } = data;
   const hasFilter =
@@ -104,63 +110,74 @@ function Filters({ data, actions }: Pick<AzuosHistoryViewProps, 'data' | 'action
     Boolean(filter.targetType || filter.action || filter.search || filter.from || filter.to);
 
   return (
-    <div className="grid grid-cols-1 items-end gap-3 rounded-surface bg-card p-4 shadow-xs md:grid-cols-2 xl:grid-cols-6">
-      <AzuosTextField
-        data={{
-          label: 'Buscar',
-          name: 'historySearch',
-          value: filter.search,
-          placeholder: HISTORY_SEARCH_PLACEHOLDER,
-        }}
-        ui={{ className: 'md:col-span-2' }}
-        actions={{ onChange: (search) => actions.onFilterChange({ search }) }}
-      />
-      <AzuosDateRangeField
-        data={{
-          label: 'Período',
-          name: 'historyPeriod',
-          value: { from: filter.from, to: filter.to },
-        }}
-        ui={{ placeholder: 'Qualquer dia', className: 'md:col-span-2' }}
-        actions={{
-          onChange: (range) => actions.onFilterChange({ from: range.from, to: range.to }),
-        }}
-      />
-      <AzuosSelectField
-        data={{ value: filter.targetType, options: TARGET_OPTIONS }}
-        ui={{ ariaLabel: 'Tipo', placeholder: 'Todos os tipos' }}
-        actions={{
-          onChange: (targetType) =>
-            actions.onFilterChange({ targetType: targetType as HistoryFilter['targetType'] }),
-        }}
-      />
-      <AzuosComboboxField
-        data={{ value: filter.action, options: ACTION_OPTIONS }}
-        ui={{
-          ariaLabel: 'Ação',
-          placeholder: 'Todas as ações',
-          searchPlaceholder: 'Buscar ação...',
-        }}
-        actions={{
-          onChange: (action) =>
-            actions.onFilterChange({ action: action as HistoryFilter['action'] }),
-        }}
-      />
-      <div className="flex flex-wrap items-center gap-3 md:col-span-2 xl:col-span-6">
-        <AzuosSegmentedControl
-          data={{ value: filter.who, options: WHO_OPTIONS }}
-          ui={{ ariaLabel: 'De quem' }}
-          actions={{
-            onChange: (who) => actions.onFilterChange({ who: who as HistoryFilter['who'] }),
-          }}
-        />
-        {hasFilter ? (
-          <AzuosClearFiltersButton
-            state={{ hasFilter }}
-            actions={{ onClear: actions.onClearFilters }}
+    <AzuosCollapsibleFilters
+      data={{
+        label: 'Filtros do histórico',
+        activeCount: [filter.targetType, filter.action].filter(Boolean).length,
+        primary: (
+          <>
+            <AzuosTextField
+              data={{
+                label: 'Buscar',
+                name: 'historySearch',
+                value: filter.search,
+                placeholder: HISTORY_SEARCH_PLACEHOLDER,
+              }}
+              actions={{ onChange: (search) => actions.onFilterChange({ search }) }}
+            />
+            <AzuosDateRangeField
+              data={{
+                label: 'Período',
+                name: 'historyPeriod',
+                value: { from: filter.from, to: filter.to },
+              }}
+              ui={{ placeholder: 'Qualquer dia' }}
+              actions={{
+                onChange: (range) => actions.onFilterChange({ from: range.from, to: range.to }),
+              }}
+            />
+          </>
+        ),
+        toggles: (
+          <AzuosSegmentedControl
+            data={{ value: filter.who, options: WHO_OPTIONS }}
+            ui={{ ariaLabel: 'De quem' }}
+            actions={{
+              onChange: (who) => actions.onFilterChange({ who: who as HistoryFilter['who'] }),
+            }}
           />
-        ) : null}
+        ),
+      }}
+      state={{ hasFilter }}
+      actions={{ onClear: actions.onClearFilters }}
+    >
+      <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-2">
+        <AzuosFilterField data={{ label: 'Tipo' }}>
+          <AzuosSelectField
+            data={{ value: filter.targetType, options: TARGET_OPTIONS }}
+            ui={{ ariaLabel: 'Tipo', placeholder: 'Todos os tipos', className: 'w-full' }}
+            actions={{
+              onChange: (targetType) =>
+                actions.onFilterChange({ targetType: targetType as HistoryFilter['targetType'] }),
+            }}
+          />
+        </AzuosFilterField>
+        <AzuosFilterField data={{ label: 'Ação' }}>
+          <AzuosComboboxField
+            data={{ value: filter.action, options: ACTION_OPTIONS }}
+            ui={{
+              ariaLabel: 'Ação',
+              placeholder: 'Todas as ações',
+              searchPlaceholder: 'Buscar ação...',
+              className: 'w-full',
+            }}
+            actions={{
+              onChange: (action) =>
+                actions.onFilterChange({ action: action as HistoryFilter['action'] }),
+            }}
+          />
+        </AzuosFilterField>
       </div>
-    </div>
+    </AzuosCollapsibleFilters>
   );
 }
