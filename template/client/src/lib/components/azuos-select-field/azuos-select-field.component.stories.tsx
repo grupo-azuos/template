@@ -42,7 +42,10 @@ export const Disabled: Story = {
   args: { ...Default.args, state: { isDisabled: true } },
 };
 
-/** Caso limite: lista de opções longa o bastante para rolar dentro do menu. */
+/**
+ * Caso limite: 21 opções. A partir de quinze (`SELECT_SEARCH_FROM`), o seletor vira combobox com
+ * busca sozinho — rolar a lista procurando é o que a regra proíbe.
+ */
 export const ManyOptions: Story = {
   args: {
     ...Default.args,
@@ -102,16 +105,3 @@ export const WithoutOptions: Story = {
   args: { ...Default.args, data: { value: '', options: [] } },
 };
 
-/** Caso limite: a partir de quinze opções, o seletor vira combobox com busca sozinho. */
-export const ManyOptions: Story = {
-  args: {
-    ...Default.args,
-    data: {
-      value: '',
-      options: Array.from({ length: 18 }, (_, index) => ({
-        value: `city-${index}`,
-        label: `Cidade ${index + 1}`,
-      })),
-    },
-  },
-};
