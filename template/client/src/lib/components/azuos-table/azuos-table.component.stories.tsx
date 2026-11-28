@@ -1,17 +1,20 @@
 import { type Meta, type StoryObj } from '@storybook/react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Check, Pencil, Trash2 } from 'lucide-react';
 import { fn } from 'storybook/test';
 
 import { AzuosActionButton } from '../azuos-action-button/azuos-action-button.component';
+import { AzuosActionMenu } from '../azuos-action-menu/azuos-action-menu.component';
 import { AzuosStatusBadge } from '../azuos-status-badge/azuos-status-badge.component';
 import {
   AzuosTable,
-  AzuosTableActions,
+  AzuosTableActionsCell,
+  AzuosTableActionsHead,
   AzuosTableBody,
   AzuosTableCell,
   AzuosTableHead,
   AzuosTableHeader,
   AzuosTableRow,
+  AzuosTableText,
 } from './azuos-table.component';
 
 const meta = {
@@ -36,9 +39,36 @@ function Head() {
         <AzuosTableHead>Tarefa</AzuosTableHead>
         <AzuosTableHead>Responsável</AzuosTableHead>
         <AzuosTableHead>Situação</AzuosTableHead>
-        <AzuosTableHead className="text-right">Ações</AzuosTableHead>
+        <AzuosTableActionsHead />
       </AzuosTableRow>
     </AzuosTableHeader>
+  );
+}
+
+/**
+ * A ação da linha é SÓ ÍCONE, na coluna estreita presa à direita: a principal como botão-ícone
+ * com o nome no balão, e as outras no menu de três pontinhos.
+ */
+function RowActions({ title }: { title: string }) {
+  return (
+    <AzuosTableActionsCell>
+      <AzuosActionButton
+        data={{ label: `Concluir ${title}` }}
+        ui={{ variant: 'ghost', size: 'sm', icon: Check, isIconOnly: true }}
+        actions={{ onClick: fn() }}
+      />
+      <AzuosActionMenu
+        data={{
+          label: `Ações da tarefa ${title}`,
+          items: [
+            { id: 'edit', label: 'Editar', icon: Pencil },
+            { id: 'delete', label: 'Excluir', icon: Trash2, isDestructive: true },
+          ],
+        }}
+        ui={{ isIconOnly: true }}
+        actions={{ onSelect: fn() }}
+      />
+    </AzuosTableActionsCell>
   );
 }
 
@@ -52,20 +82,7 @@ function Rows() {
           <AzuosTableCell>
             <AzuosStatusBadge data={{ label: row.status }} ui={{ tone: row.tone, size: 'sm' }} />
           </AzuosTableCell>
-          <AzuosTableCell className="text-right">
-            <AzuosTableActions>
-              <AzuosActionButton
-                data={{ label: 'Editar' }}
-                ui={{ variant: 'ghost', size: 'sm', icon: Pencil, isIconOnly: true }}
-                actions={{ onClick: fn() }}
-              />
-              <AzuosActionButton
-                data={{ label: 'Excluir' }}
-                ui={{ variant: 'ghost', size: 'sm', icon: Trash2, isIconOnly: true }}
-                actions={{ onClick: fn() }}
-              />
-            </AzuosTableActions>
-          </AzuosTableCell>
+          <RowActions title={row.title} />
         </AzuosTableRow>
       ))}
     </AzuosTableBody>
@@ -116,16 +133,47 @@ export const LongTextWraps: Story = {
                 ui={{ tone: 'info', size: 'sm' }}
               />
             </AzuosTableCell>
-            <AzuosTableCell className="text-right">
-              <AzuosTableActions>
-                <AzuosActionButton
-                  data={{ label: 'Editar' }}
-                  ui={{ variant: 'ghost', size: 'sm', icon: Pencil, isIconOnly: true }}
-                  actions={{ onClick: fn() }}
-                />
-              </AzuosTableActions>
-            </AzuosTableCell>
+            <RowActions title="Revisar o contrato" />
           </AzuosTableRow>
+        </AzuosTableBody>
+      </AzuosTable>
+    </div>
+  ),
+};
+
+/**
+ * Caso limite: texto longo numa coluna de largura fixa, com o `AzuosTableText`. Ele CORTA com "…"
+ * e nunca invade a coluna do lado; passe o mouse no nome cortado para ver o inteiro no balão. O
+ * texto que cabe não ganha balão, e o vazio vira o traço.
+ */
+export const LongTextTruncates: Story = {
+  render: () => (
+    <div className="w-[36rem]">
+      <AzuosTable>
+        <Head />
+        <AzuosTableBody>
+          {['AF DE OLIVEIRA LOJA DAS CADEIRAS - FILIAL UBERLANDIA', 'Fechar o mês', null].map(
+            (title) => (
+              <AzuosTableRow key={title ?? 'empty'}>
+                <AzuosTableCell className="font-medium">
+                  <AzuosTableText data={{ text: title }} ui={{ className: 'max-w-40' }} />
+                </AzuosTableCell>
+                <AzuosTableCell>
+                  <AzuosTableText
+                    data={{ text: 'Mariana Ribeiro' }}
+                    ui={{ className: 'max-w-32' }}
+                  />
+                </AzuosTableCell>
+                <AzuosTableCell>
+                  <AzuosStatusBadge
+                    data={{ label: 'A fazer' }}
+                    ui={{ tone: 'neutral', size: 'sm' }}
+                  />
+                </AzuosTableCell>
+                <AzuosTableCell />
+              </AzuosTableRow>
+            ),
+          )}
         </AzuosTableBody>
       </AzuosTable>
     </div>
