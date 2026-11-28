@@ -51,4 +51,86 @@ describe('AzuosActionMenu', () => {
 
     expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
   });
+
+  // feliz
+  it('offers a link item that navigates instead of calling the screen', async () => {
+    const onSelect = vi.fn();
+    render(
+      <AzuosActionMenu
+        data={{
+          label: 'Ações',
+          items: [
+            ...ITEMS,
+            { id: 'portal', label: 'Abrir no portal', href: '/portal/7', target: '_blank' },
+          ],
+        }}
+        actions={{ onSelect }}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ações' }));
+    const link = await screen.findByRole('menuitem', { name: 'Abrir no portal' });
+
+    expect(link.tagName).toBe('A');
+    expect(link).toHaveAttribute('href', '/portal/7');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  // triste
+  it('keeps a disabled item from being chosen', async () => {
+    const onSelect = vi.fn();
+    render(
+      <AzuosActionMenu
+        data={{ label: 'Ações', items: [{ id: 'done', label: 'Concluir', isDisabled: true }] }}
+        actions={{ onSelect }}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ações' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Concluir' }));
+
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  /* A linha da tabela abre o registro no clique: o clique no menu não pode chegar a ela. */
+  // triste
+  it('does not let the click reach the clickable row underneath', async () => {
+    const onRow = vi.fn();
+    const onSelect = vi.fn();
+    render(
+      <div onClick={onRow}>
+        <AzuosActionMenu
+          data={{ label: 'Ações da linha', items: ITEMS }}
+          ui={{ isIconOnly: true }}
+          actions={{ onSelect }}
+        />
+      </div>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ações da linha' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Editar' }));
+
+    expect(onSelect).toHaveBeenCalledWith('edit');
+    expect(onRow).not.toHaveBeenCalled();
+  });
+
+  // feliz
+  it('centres the three dots in a square that does not shrink', () => {
+    render(
+      <AzuosActionMenu
+        data={{ label: 'Ações da linha', items: ITEMS }}
+        ui={{ isIconOnly: true }}
+        actions={{ onSelect: vi.fn() }}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Ações da linha' })).toHaveClass(
+      'inline-flex',
+      'items-center',
+      'justify-center',
+      'shrink-0',
+      'control-icon-sm',
+    );
+  });
 });
