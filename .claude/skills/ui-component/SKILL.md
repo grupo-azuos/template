@@ -15,7 +15,7 @@ Antes de criar, procure em `client/src/lib/components/`. O sistema de design já
 | Grupo | Componentes |
 |---|---|
 | Ação | `AzuosActionButton` (primary/secondary/ghost/danger, ícone, carregando, pressionado) · `AzuosSubmitButton` · `AzuosButtonGroup` · `AzuosReportExportActions` |
-| Campo | `AzuosTextField` · `AzuosTextAreaField` · `AzuosSelectField` · `AzuosInputGroup` · `AzuosDatePicker` · `AzuosOptionPicker` · `AzuosFilterField` |
+| Campo | `AzuosTextField` · `AzuosTextAreaField` · `AzuosSelectField` · `AzuosInputGroup` · `AzuosDatePicker` · `AzuosTimeField` (hora, sem o seletor do navegador) · `AzuosOptionPicker` · `AzuosFilterField` — data, mês e hora nunca pelo `type` do `AzuosTextField` |
 | Card (o único) | `AzuosContentCard` — registro clicável, número do painel (`data.highlight`) e bloco de conteúdo (`ui.body`) · `AzuosStatCardGrid` (a fileira) |
 | Número | `AzuosProgressBar` · `AzuosUsageMeter` |
 | Selo e pessoa | `AzuosStatusBadge` · `AzuosPersonAvatar` · `AzuosBrandMark` |
