@@ -21,6 +21,7 @@ import {
   WIDGET_WEIGHTS,
   weightLabel,
   widgetQuerySchema,
+  widgetCalendarView,
   widgetSchema,
   widgetWeight,
   widgetWindowSchema,
@@ -345,5 +346,20 @@ describe('board field filters', () => {
 
     expect(widgetQuerySchema.safeParse(query).success).toBe(false);
     expect(widgetQuerySchema.parse({ ...query, matches: undefined }).matches).toEqual([]);
+  });
+});
+
+describe('calendar view', () => {
+  // feliz
+  it('opens a calendar block in the view chosen, or in the one of its kind', () => {
+    expect(widgetCalendarView({ kind: 'calendar', calendarView: null })).toBe('year');
+    expect(widgetCalendarView({ kind: 'agenda' })).toBe('month');
+    expect(widgetCalendarView({ kind: 'agenda', calendarView: 'week' })).toBe('week');
+  });
+
+  // triste
+  it('refuses a view the house calendar does not have, and keeps the saved boards valid', () => {
+    expect(widgetSchema.safeParse({ ...WIDGET, calendarView: 'decade' }).success).toBe(false);
+    expect(widgetSchema.safeParse(WIDGET).success).toBe(true);
   });
 });
