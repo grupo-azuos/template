@@ -223,7 +223,7 @@ export function AzuosTableActionsHead({
 /**
  * A célula da COLUNA DE AÇÕES: estreita, numa linha só, PRESA À DIREITA (`table-sticky-end`, em
  * `tokens.css`) — na tabela larga que rola para o lado, o menu da linha continua à vista, com o
- * fundo do card e o véu da linha no hover.
+ * fundo do card e o véu da linha no hover. O clique nela não chega à linha clicável.
  */
 export function AzuosTableActionsCell({
   className,
@@ -234,6 +234,10 @@ export function AzuosTableActionsCell({
     <AzuosTableCell
       data-slot="table-actions-cell"
       className={cn('table-sticky-end w-px py-1 text-right whitespace-nowrap', className)}
+      /* A linha que abre o registro no clique não abre junto com a ação: o clique e a tecla na
+         coluna de ações ficam nela. */
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
       {...rest}
     >
       <AzuosTableActions>{children}</AzuosTableActions>

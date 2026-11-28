@@ -8,16 +8,37 @@ import {
 import { type Task } from '@template/shared/schemas/task.schema';
 import { Check, ListChecks, Pencil, Plus, RotateCcw, SearchX, Trash2 } from 'lucide-react';
 
+import { type ListPagingView } from '../../hooks/use-list-paging/use-list-paging';
 import { formatDateTime } from '../../utils/format-date.util';
 import { Skeleton } from '../ui/skeleton';
 import { AzuosActionButton } from '../azuos-action-button/azuos-action-button.component';
-import { type AzuosActionMenuItem } from '../azuos-action-menu/azuos-action-menu.component';
+import {
+  AzuosActionMenu,
+  type AzuosActionMenuItem,
+} from '../azuos-action-menu/azuos-action-menu.component';
+import { AzuosCollapsibleFilters } from '../azuos-collapsible-filters/azuos-collapsible-filters.component';
 import { AzuosEmptyState } from '../azuos-empty-state/azuos-empty-state.component';
 import { AzuosErrorState } from '../azuos-error-state/azuos-error-state.component';
+import { AzuosFilterField } from '../azuos-filter-field/azuos-filter-field.component';
+import { AzuosInfiniteScrollFooter } from '../azuos-infinite-scroll-footer/azuos-infinite-scroll-footer.component';
+import { AzuosListToolbar } from '../azuos-list-toolbar/azuos-list-toolbar.component';
 import { AzuosPageHeader } from '../azuos-page-header/azuos-page-header.component';
+import { AzuosPersonAvatar } from '../azuos-person-avatar/azuos-person-avatar.component';
 import { AzuosProgressBar } from '../azuos-progress-bar/azuos-progress-bar.component';
 import { AzuosContentCard } from '../azuos-content-card/azuos-content-card.component';
 import { AzuosSelectField } from '../azuos-select-field/azuos-select-field.component';
+import { AzuosStatusBadge } from '../azuos-status-badge/azuos-status-badge.component';
+import {
+  AzuosTable,
+  AzuosTableActionsCell,
+  AzuosTableActionsHead,
+  AzuosTableBody,
+  AzuosTableCell,
+  AzuosTableHead,
+  AzuosTableHeader,
+  AzuosTableRow,
+  AzuosTableText,
+} from '../azuos-table/azuos-table.component';
 import { AzuosTextField } from '../azuos-text-field/azuos-text-field.component';
 
 /**
@@ -30,11 +51,20 @@ import { AzuosTextField } from '../azuos-text-field/azuos-text-field.component';
  *   2. erro → o motivo, em vermelho, com "tentar de novo"
  *   3. vazio de verdade → o próximo passo é cadastrar
  *   4. filtro escondeu tudo → o próximo passo é limpar o filtro
- *   5. a lista
+ *   5. a lista, nos DOIS MODOS do grupo (design-governance §8): grade de cards paginada ou tabela
+ *      que rola, alternadas pelo `AzuosTableViewToggle` na barra da lista (`AzuosListToolbar`).
+ *
+ * O molde de tela: cabeçalho → filtros (`AzuosCollapsibleFilters`) → resumo (o progresso) →
+ * barra da lista → conteúdo → páginas no pé dos cards. A ação da linha da tabela é SÓ ÍCONE: o
+ * concluir como botão-ícone com o nome no balão, e o resto no menu de três pontinhos.
  */
 export type AzuosTaskListViewProps = {
   data: {
     tasks: Task[];
+    /** O pedaço da lista que vai para a tela (a página dos cards, ou o que a tabela já rolou). */
+    visibleTasks: Task[];
+    /** O formato e os números da barra da lista (`useListPaging`). */
+    paging: ListPagingView;
     total: number;
     progress: TaskProgress;
     filter: { search: string; status: TaskStatus | '' };
@@ -60,6 +90,8 @@ export type AzuosTaskListViewProps = {
     onStatusChange: (status: TaskStatus | '') => void;
     onClearFilters: () => void;
     onRetry: () => void;
+    onPageChange: (page: number) => void;
+    onLoadMore: () => void;
   };
 };
 
@@ -96,34 +128,44 @@ export function AzuosTaskListView({ data, state, actions }: AzuosTaskListViewPro
   );
 }
 
+/** O cartão de filtros do grupo: a busca e a situação à vista, e o "Limpar filtros" na linha. */
 function FilterBar({
   data,
   actions,
 }: Pick<AzuosTaskListViewProps, 'data'> & { actions: AzuosTaskListViewProps['actions'] }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <AzuosTextField
-        data={{
-          label: 'Buscar',
-          name: 'search',
-          value: data.filter.search,
-          placeholder: 'Título ou descrição',
-        }}
-        ui={{ className: 'flex-1' }}
-        actions={{ onChange: actions.onSearchChange }}
-      />
-      <div className="sm:w-56">
-        <AzuosSelectField
-          data={{ value: data.filter.status, options: STATUS_FILTER_OPTIONS }}
-          ui={{
-            ariaLabel: 'Situação',
-            placeholder: 'Todas as situações',
-            className: 'w-full bg-card',
-          }}
-          actions={{ onChange: (value) => actions.onStatusChange(value as TaskStatus | '') }}
-        />
-      </div>
-    </div>
+    <AzuosCollapsibleFilters
+      data={{
+        label: 'Filtros das tarefas',
+        activeCount: 0,
+        primary: (
+          <>
+            <AzuosTextField
+              data={{
+                label: 'Buscar',
+                name: 'search',
+                value: data.filter.search,
+                placeholder: 'Título ou descrição',
+              }}
+              actions={{ onChange: actions.onSearchChange }}
+            />
+            <AzuosFilterField data={{ label: 'Situação' }}>
+              <AzuosSelectField
+                data={{ value: data.filter.status, options: STATUS_FILTER_OPTIONS }}
+                ui={{
+                  ariaLabel: 'Situação',
+                  placeholder: 'Todas as situações',
+                  className: 'w-full',
+                }}
+                actions={{ onChange: (value) => actions.onStatusChange(value as TaskStatus | '') }}
+              />
+            </AzuosFilterField>
+          </>
+        ),
+      }}
+      state={{ hasFilter: data.filter.search.trim() !== '' || data.filter.status !== '' }}
+      actions={{ onClear: actions.onClearFilters }}
+    />
   );
 }
 
@@ -178,25 +220,170 @@ function TaskListBody({ data, state, actions }: AzuosTaskListViewProps) {
 
   return (
     <section className="flex flex-col gap-3" aria-label="Lista de tarefas">
-      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span>
-          {data.tasks.length} de {data.total} {data.total === 1 ? 'tarefa' : 'tarefas'}
-        </span>
-        <AzuosProgressBar data={data.progress} ui={{ itemLabel: 'tarefas', className: 'w-56' }} />
-      </div>
+      <AzuosProgressBar data={data.progress} ui={{ itemLabel: 'tarefas', className: 'w-56' }} />
 
       {state.isTruncated ? (
         <p className="text-warning-ink text-xs">
-          Mostrando só as primeiras {data.tasks.length}. Use a busca para achar as outras.
+          Mostrando só as primeiras {data.tasks.length} de {data.total}. Use a busca para achar as
+          outras.
         </p>
       ) : null}
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {data.tasks.map((task) => (
-          <TaskItem key={task.id} data={{ task }} state={state} actions={actions} />
-        ))}
-      </ul>
+      <AzuosListToolbar
+        data={{ ...data.paging, noun: ['tarefa', 'tarefas'], gender: 'feminine' }}
+        actions={{ onPageChange: actions.onPageChange }}
+      />
+
+      <TaskListContent data={data} state={state} actions={actions} />
+
+      {/* CARD PAGINA, TABELA ROLA: no pé dos cards as páginas de novo; no da tabela, o rodapé
+          que pede mais ao chegar no fim. */}
+      {data.paging.layout === 'table' ? (
+        <AzuosInfiniteScrollFooter
+          data={data.paging.scroll}
+          ui={{ itemNoun: { singular: 'tarefa', plural: 'tarefas' } }}
+          state={{ isLoading: false, hasMore: data.paging.scroll.hasMore }}
+          actions={{ onLoadMore: actions.onLoadMore }}
+        />
+      ) : (
+        <AzuosListToolbar
+          data={{ ...data.paging, noun: ['tarefa', 'tarefas'], gender: 'feminine' }}
+          ui={{ position: 'bottom' }}
+          actions={{ onPageChange: actions.onPageChange }}
+        />
+      )}
     </section>
+  );
+}
+
+/** O conteúdo no formato da vez: a tabela que rola ou a grade de cards da página. */
+function TaskListContent({ data, state, actions }: AzuosTaskListViewProps) {
+  if (data.paging.layout === 'table') {
+    return <TaskTable data={data} state={state} actions={actions} />;
+  }
+
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {data.visibleTasks.map((task) => (
+        <TaskItem key={task.id} data={{ task }} state={state} actions={actions} />
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * A MESMA LISTA EM LINHAS, para comparar situação, autor e data em coluna. O título vai no
+ * `AzuosTableText` (corta com "…" numa linha, o inteiro no balão) e a ação da linha é só ícone.
+ */
+function TaskTable({ data, state, actions }: AzuosTaskListViewProps) {
+  const canEdit = state.canEdit ?? true;
+
+  return (
+    <AzuosTable>
+      <AzuosTableHeader>
+        <AzuosTableRow>
+          <AzuosTableHead>Tarefa</AzuosTableHead>
+          <AzuosTableHead>Situação</AzuosTableHead>
+          <AzuosTableHead>Criada por</AzuosTableHead>
+          <AzuosTableHead>Criada em</AzuosTableHead>
+          {canEdit ? <AzuosTableActionsHead /> : null}
+        </AzuosTableRow>
+      </AzuosTableHeader>
+      <AzuosTableBody>
+        {data.visibleTasks.map((task) => (
+          <TaskRow key={task.id} data={{ task }} state={state} actions={actions} />
+        ))}
+      </AzuosTableBody>
+    </AzuosTable>
+  );
+}
+
+function TaskRow({
+  data,
+  state,
+  actions,
+}: {
+  data: { task: Task };
+  state: AzuosTaskListViewProps['state'];
+  actions: AzuosTaskListViewProps['actions'];
+}) {
+  const { task } = data;
+  const canEdit = state.canEdit ?? true;
+
+  const open = canEdit ? () => actions.onEdit(task) : undefined;
+
+  return (
+    /* A linha inteira abre a tarefa, como o card; pelo teclado, Enter e Espaço fazem o mesmo. */
+    <AzuosTableRow
+      tabIndex={open ? 0 : undefined}
+      aria-label={open ? `Abrir a tarefa ${task.title}` : undefined}
+      onClick={open}
+      onKeyDown={(event) => {
+        if (!open || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        open();
+      }}
+      className={open ? 'cursor-pointer' : undefined}
+    >
+      <AzuosTableCell className="text-ink-900 font-medium">
+        <AzuosTableText data={{ text: task.title }} ui={{ className: 'max-w-72' }} />
+      </AzuosTableCell>
+      <AzuosTableCell>
+        <AzuosStatusBadge
+          data={{ label: TASK_STATUS_LABELS[task.status] }}
+          ui={{ tone: taskStatusTone(task.status), size: 'sm' }}
+        />
+      </AzuosTableCell>
+      <AzuosTableCell className="text-ink-700">
+        <span className="flex min-w-0 items-center gap-2">
+          <AzuosPersonAvatar name={task.createdBy} />
+          <AzuosTableText data={{ text: task.createdBy }} ui={{ className: 'max-w-48' }} />
+        </span>
+      </AzuosTableCell>
+      <AzuosTableCell className="text-ink-500 whitespace-nowrap tabular-nums">
+        {formatDateTime(task.createdAt)}
+      </AzuosTableCell>
+      {canEdit ? (
+        <AzuosTableActionsCell>
+          <TaskRowActions data={data} state={state} actions={actions} />
+        </AzuosTableActionsCell>
+      ) : null}
+    </AzuosTableRow>
+  );
+}
+
+/** Concluir (ou reabrir) como botão-ícone, e editar e excluir no menu. */
+function TaskRowActions({
+  data,
+  state,
+  actions,
+}: {
+  data: { task: Task };
+  state: AzuosTaskListViewProps['state'];
+  actions: AzuosTaskListViewProps['actions'];
+}) {
+  const { task } = data;
+  const isDone = task.status === 'done';
+  const isBusy = state.updatingTaskId === task.id;
+  const menuItems = taskMenuItems(task, state.canDelete ?? true).filter(
+    (item) => item.id !== 'toggle',
+  );
+
+  return (
+    <>
+      <AzuosActionButton
+        data={{ label: `${isDone ? 'Reabrir' : 'Concluir'} a tarefa ${task.title}` }}
+        ui={{ variant: 'ghost', size: 'sm', icon: isDone ? RotateCcw : Check, isIconOnly: true }}
+        state={{ isLoading: isBusy }}
+        actions={{ onClick: () => actions.onToggleDone(task) }}
+      />
+      <AzuosActionMenu
+        data={{ label: `Ações da tarefa ${task.title}`, items: menuItems }}
+        ui={{ isIconOnly: true }}
+        state={{ isDisabled: isBusy }}
+        actions={{ onSelect: (id) => TASK_MENU_ACTIONS[id]?.(actions, task) }}
+      />
+    </>
   );
 }
 

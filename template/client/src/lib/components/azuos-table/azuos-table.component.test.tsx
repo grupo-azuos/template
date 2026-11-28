@@ -195,4 +195,30 @@ describe('AzuosTableActionsCell', () => {
     expect(screen.getByRole('columnheader', { name: 'Ações' })).toHaveClass('w-px');
     expect(screen.getByText('Ações')).toHaveClass('sr-only');
   });
+
+  // triste
+  /* A linha abre o registro no clique: concluir pela coluna de ações não pode abrir junto. */
+  it('keeps the click on the actions column from reaching the clickable row', async () => {
+    const onRow = vi.fn();
+    const onAction = vi.fn();
+    render(
+      <AzuosTable>
+        <AzuosTableBody>
+          <AzuosTableRow onClick={onRow}>
+            <AzuosTableCell>Revisar contrato</AzuosTableCell>
+            <AzuosTableActionsCell>
+              <button type="button" onClick={onAction}>
+                Concluir
+              </button>
+            </AzuosTableActionsCell>
+          </AzuosTableRow>
+        </AzuosTableBody>
+      </AzuosTable>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+
+    expect(onAction).toHaveBeenCalledOnce();
+    expect(onRow).not.toHaveBeenCalled();
+  });
 });
