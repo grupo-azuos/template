@@ -104,4 +104,3 @@ export const WithPeople: Story = {
 export const WithoutOptions: Story = {
   args: { ...Default.args, data: { value: '', options: [] } },
 };
-
