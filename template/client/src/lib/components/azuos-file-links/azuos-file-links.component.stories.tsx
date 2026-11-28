@@ -1,5 +1,6 @@
 import { type Meta, type StoryObj } from '@storybook/react';
 import { Paperclip } from 'lucide-react';
+import { fn } from 'storybook/test';
 
 import { AzuosFileLinks } from './azuos-file-links.component';
 
@@ -94,5 +95,15 @@ export const CardLongFileNameNarrow: Story = {
       sizeLabel: '1,2 MB',
     },
     ui: { layout: 'card', className: 'w-80' },
+  },
+};
+
+/** O endereço que expira: abrir e baixar pedem o endereço na hora do clique (`onResolveUrl`). */
+export const ResolvedOnClick: Story = {
+  args: {
+    actions: {
+      onResolveUrl: fn(() => Promise.resolve('https://example.com/arquivo.pdf')),
+      onResolveError: fn(),
+    },
   },
 };
