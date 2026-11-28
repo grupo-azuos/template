@@ -53,6 +53,8 @@ const meta = {
       weight: 4,
       refreshEvery: '300000',
       people: PEOPLE_FIXTURE,
+      holidays: [{ date: '2026-11-20', name: 'Dia da Consciência Negra', level: 'national' }],
+      holidayState: { value: 'GO', options: [{ value: 'GO', label: 'Goiás (GO)' }] },
     },
     state: {
       isLoading: false,
@@ -90,6 +92,7 @@ const meta = {
       onDuplicateWidget: fn(),
       onRefreshEveryChange: fn(),
       onOpenItem: fn(),
+      onHolidayStateChange: fn(),
     },
   },
 } satisfies Meta<typeof AzuosBoardView>;

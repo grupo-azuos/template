@@ -3,8 +3,12 @@ import { type ReactNode, useState } from 'react';
 
 import { todayIso } from '@template/shared/domain/calendar-date.util';
 import {
+  CALENDAR_VIEW_LABELS,
+  CALENDAR_VIEWS,
+  type CalendarView,
   DATA_SOURCE_KEYS,
   DATA_SOURCES,
+  DAY_WIDGETS,
   type DataSourceKey,
   DEFAULT_WINDOW,
   hasPersonField,
@@ -17,6 +21,7 @@ import {
   WIDGET_WEIGHTS,
   type WidgetPeriod,
   weightLabel,
+  widgetCalendarView,
   widgetSchema,
   type WidgetWindow,
   WINDOW_COUNTS,
@@ -285,7 +290,30 @@ function ChartOptions({ data, actions }: WidgetFormProps) {
           actions={{ onChange: (kind) => change({ kind }) }}
         />
       </FormGroup>
+      {DAY_WIDGETS.includes(widget.kind) ? (
+        <FormGroup data={{ legend: 'O calendário', hint: 'Como ele abre.' }}>
+          <CalendarFields data={data} actions={actions} />
+        </FormGroup>
+      ) : null}
     </>
+  );
+}
+
+/** Os blocos de calendário (o de calor e a agenda): a visão em que abrem. */
+function CalendarFields({ data, actions }: WidgetFormProps) {
+  return (
+    <AzuosFilterField data={{ label: 'Abre em' }}>
+      <AzuosSegmentedControl
+        data={{
+          value: widgetCalendarView(data.widget),
+          options: CALENDAR_VIEWS.map((value) => ({ value, label: CALENDAR_VIEW_LABELS[value] })),
+        }}
+        ui={{ ariaLabel: 'Visão em que o calendário abre' }}
+        actions={{
+          onChange: (view) => actions.onChange({ calendarView: view as CalendarView }),
+        }}
+      />
+    </AzuosFilterField>
   );
 }
 

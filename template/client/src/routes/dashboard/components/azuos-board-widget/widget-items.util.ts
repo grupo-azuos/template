@@ -1,6 +1,7 @@
 import { type WidgetData } from '@template/shared/schemas/dashboard-board.schema';
 
 import { type BoardItem } from '../../../../lib/utils/board-link.util';
+import { formatCalendarDate } from '../../../../lib/utils/format-date.util';
 
 /**
  * O ITEM CLICADO NUM BLOCO, de volta à CHAVE do grupo. O gráfico devolve o que desenhou (o rótulo:
@@ -47,6 +48,11 @@ export function sankeyItemOf(cells: Cells, nodeId: string): BoardItem | null {
   const label2 = cells.find((cell) => cell.column === key2)?.columnLabel ?? key2;
 
   return { key: null, key2, label2 };
+}
+
+/** O dia de um calendário: a chave é o dia, e o rótulo, o dia escrito para quem lê. */
+export function dayItemOf(day: string): BoardItem {
+  return { key: day, label: formatCalendarDate(day) };
 }
 
 /**

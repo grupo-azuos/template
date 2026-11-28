@@ -36,6 +36,8 @@ function makeProps(overrides: Partial<AzuosBoardViewProps['state']> = {}): Azuos
       weight: 4,
       refreshEvery: '300000',
       people: [],
+      holidays: [],
+      holidayState: { value: 'GO', options: [{ value: 'GO', label: 'Goiás (GO)' }] },
     },
     state: {
       isLoading: false,
@@ -74,6 +76,7 @@ function makeProps(overrides: Partial<AzuosBoardViewProps['state']> = {}): Azuos
       onDuplicateWidget: vi.fn(),
       onRefreshEveryChange: vi.fn(),
       onOpenItem: vi.fn(),
+      onHolidayStateChange: vi.fn(),
     },
   };
 }

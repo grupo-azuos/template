@@ -130,6 +130,8 @@ export function AzuosBoardView({ data, state, actions }: AzuosBoardViewProps) {
               layout: data.layout,
               results: data.results,
               filterNames,
+              holidays: data.holidays,
+              holidayState: data.holidayState,
             }}
             state={{ isEditing: state.isEditing, canEdit: state.canEdit }}
             actions={{
@@ -143,6 +145,7 @@ export function AzuosBoardView({ data, state, actions }: AzuosBoardViewProps) {
                 if (widget)
                   actions.onSubmitWidget(followTitle(widget, fitGroup({ ...widget, kind })));
               },
+              onHolidayStateChange: actions.onHolidayStateChange,
               onOpenItem: actions.onOpenItem,
             }}
           />

@@ -37,6 +37,7 @@ import {
   type WidgetQuery,
   widgetQueryOf,
 } from '@template/shared/schemas/dashboard-board.schema';
+import { type Holiday } from '@template/shared/schemas/holiday.schema';
 import { hasRoleAtLeast } from '@template/shared/schemas/user.schema';
 
 import { dashboardBoardsApi } from '../api/dashboard-boards.api';
@@ -44,6 +45,7 @@ import { ApiError, readError } from '../api/http-client';
 import { mockAuth } from '../auth/mock-user';
 import { readBoardFiltersOpen, writeBoardFiltersOpen } from '../utils/board-filters-open.util';
 import { type BoardItem, boardLinkOf } from '../utils/board-link.util';
+import { type HolidaysModel, useHolidaysModel } from './use-holidays.model';
 import { type PersonOption, usePeopleModel } from './use-people.model';
 
 /**
@@ -77,6 +79,10 @@ export type DashboardBoardModel = {
     filterCounts: Record<string, FilterCounts>;
     /** Quem o filtro "Responsável" oferece — as pessoas com acesso ao sistema; o filtro guarda o id. */
     people: PersonOption[];
+    /** Os feriados (nacionais e da UF escolhida) deste ano e do próximo, para os calendários. */
+    holidays: Holiday[];
+    /** A UF dos feriados estaduais e as 27 para escolher — o seletor "Feriados de". */
+    holidayState: HolidaysModel['holidayState'];
     /** Os pontos que o painel já gasta, da cota de `MAX_BOARD_WEIGHT`. */
     weight: number;
     /** De quanto em quanto o painel se renova sozinho (uma das `REFRESH_OPTIONS`). */
@@ -135,6 +141,8 @@ export type DashboardBoardModel = {
      * recorte do bloco e o valor clicado.
      */
     onOpenItem: (widget: Widget, item: BoardItem) => void;
+    /** Trocou a UF dos feriados dos blocos de calendário. */
+    onHolidayStateChange: (state: string) => void;
   };
 };
 
@@ -186,6 +194,10 @@ export function useDashboardBoardModel(): DashboardBoardModel {
   const results = useWidgetResults(shown.widgets, filterValues, refetchInterval);
   const preview = useWidgetPreview(editing, filterValues);
   const filterCounts = useFilterCounts(shown.filters, filterValues, refetchInterval);
+  /* Os calendários do painel olham este ano e o próximo (a agenda de dezembro já entra em
+     janeiro): os feriados dos dois, numa busca guardada por ano e UF. */
+  const thisYear = new Date().getFullYear();
+  const holidays = useHolidaysModel([thisYear, thisYear + 1]);
   useDashboardStream(queryClient);
 
   const save = useMutation({
@@ -213,6 +225,8 @@ export function useDashboardBoardModel(): DashboardBoardModel {
       filterValues,
       filterCounts,
       people: people.people,
+      holidays: holidays.holidays,
+      holidayState: holidays.holidayState,
       weight: boardWeight(shown.widgets),
       refreshEvery,
     },
@@ -295,6 +309,7 @@ export function useDashboardBoardModel(): DashboardBoardModel {
            toda tela de destino aceita o recorte (`drillSearchSchema`). */
         if (link) void navigate(link as never);
       },
+      onHolidayStateChange: holidays.onHolidayStateChange,
     },
   };
 }
