@@ -96,3 +96,22 @@ const people = [
 export const WithPeople: Story = {
   args: { ...Default.args, data: { value: 'caio', options: people } },
 };
+
+/** Caso limite: sem opção nenhuma, a lista diz isso em vez de abrir vazia. */
+export const WithoutOptions: Story = {
+  args: { ...Default.args, data: { value: '', options: [] } },
+};
+
+/** Caso limite: a partir de quinze opções, o seletor vira combobox com busca sozinho. */
+export const ManyOptions: Story = {
+  args: {
+    ...Default.args,
+    data: {
+      value: '',
+      options: Array.from({ length: 18 }, (_, index) => ({
+        value: `city-${index}`,
+        label: `Cidade ${index + 1}`,
+      })),
+    },
+  },
+};

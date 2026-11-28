@@ -118,4 +118,59 @@ describe('AzuosSelectField with people', () => {
 
     expect(document.querySelector('[data-slot="avatar"]')).toBeNull();
   });
+
+  // triste
+  it('says there is nothing to choose, without a choosable row, when there are no options', async () => {
+    render(
+      <AzuosSelectField
+        data={{ value: '', options: [] }}
+        ui={{ ariaLabel: 'Agrupar por' }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Agrupar por' }));
+
+    expect(await screen.findByText('Nenhuma opção disponível')).toBeInTheDocument();
+    expect(screen.queryByRole('option')).toBeNull();
+  });
+
+  /* Lista longa vira busca: rolar quinze opções procurando a certa é o que a regra proíbe. */
+  // feliz
+  it('turns into a searchable list from fifteen options on', () => {
+    const many = Array.from({ length: 15 }, (_, index) => ({
+      value: `option-${index}`,
+      label: `Opção ${index + 1}`,
+    }));
+    const onChange = vi.fn();
+
+    render(
+      <AzuosSelectField
+        data={{ value: '', options: many }}
+        ui={{ ariaLabel: 'Cidade' }}
+        actions={{ onChange }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Cidade' }));
+    fireEvent.change(screen.getByPlaceholderText('Pesquisar…'), { target: { value: 'Opção 12' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Opção 12' }));
+
+    expect(onChange).toHaveBeenCalledWith('option-11');
+  });
+
+  // triste
+  it('keeps the plain list, without a search box, below fifteen options', () => {
+    render(
+      <AzuosSelectField
+        data={{ value: '', options: owners }}
+        ui={{ ariaLabel: 'Responsável' }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Responsável' }));
+
+    expect(screen.queryByPlaceholderText('Pesquisar…')).toBeNull();
+  });
 });
