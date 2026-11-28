@@ -32,8 +32,11 @@ export type AzuosCollapsibleFiltersProps = {
   ui?: { className?: string };
   state: { hasFilter: boolean };
   actions: { onClear: () => void };
-  /** Os filtros que abrem e fecham. */
-  children: ReactNode;
+  /**
+   * Os filtros que abrem e fecham. Sem eles (a tela tem só a busca e um filtro), não há botão
+   * "Filtros": um botão que abre um painel vazio é promessa quebrada.
+   */
+  children?: ReactNode;
 };
 
 export function AzuosCollapsibleFilters({
@@ -44,6 +47,7 @@ export function AzuosCollapsibleFilters({
   children,
 }: AzuosCollapsibleFiltersProps) {
   const [isOpen, setIsOpen] = useState(data.activeCount > 0);
+  const hasMore = Boolean(children);
 
   return (
     <section
@@ -57,38 +61,24 @@ export function AzuosCollapsibleFilters({
           {data.primary}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <AzuosActionButton
-            data={{ label: data.activeCount > 0 ? `Filtros · ${data.activeCount}` : 'Filtros' }}
-            ui={{
-              variant: 'secondary',
-              size: 'lg',
-              icon: SlidersHorizontal,
-              className: cn('shrink-0', isOpen && 'bg-primary-soft text-primary'),
-            }}
-            state={{ isPressed: isOpen }}
-            actions={{ onClick: () => setIsOpen((open) => !open) }}
-          />
+          {hasMore ? (
+            <AzuosActionButton
+              data={{ label: data.activeCount > 0 ? `Filtros · ${data.activeCount}` : 'Filtros' }}
+              ui={{
+                variant: 'secondary',
+                size: 'lg',
+                icon: SlidersHorizontal,
+                className: cn('shrink-0', isOpen && 'bg-primary-soft text-primary'),
+              }}
+              state={{ isPressed: isOpen }}
+              actions={{ onClick: () => setIsOpen((open) => !open) }}
+            />
+          ) : null}
           <AzuosClearFiltersButton state={state} actions={{ onClear: actions.onClear }} />
         </div>
       </div>
 
-      {/* ABRE E FECHA DESLIZANDO: a linha da grade vai de 0 à altura do conteúdo (`0fr` →
-          `1fr`), sem medir nada em JavaScript. Fechado, o conteúdo continua montado mas fora do
-          alcance (`inert`, `aria-hidden`): o Tab não cai num campo invisível. Quem pediu menos
-          movimento ao sistema vê a troca na hora. */}
-      <div
-        aria-hidden={!isOpen}
-        inert={!isOpen}
-        data-state={isOpen ? 'open' : 'closed'}
-        className={cn(
-          'grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
-          isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
-        )}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="border-border border-t p-4">{children}</div>
-        </div>
-      </div>
+      {hasMore ? <MoreFilters state={{ isOpen }}>{children}</MoreFilters> : null}
 
       {data.toggles ? (
         <div className="border-border flex flex-wrap items-center gap-3 border-t px-4 py-3">
@@ -96,5 +86,31 @@ export function AzuosCollapsibleFilters({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * ABRE E FECHA DESLIZANDO: a linha da grade vai de 0 à altura do conteúdo (`0fr` → `1fr`), sem
+ * medir nada em JavaScript. Fechado, o conteúdo continua montado mas fora do alcance (`inert`,
+ * `aria-hidden`): o Tab não cai num campo invisível. Quem pediu menos movimento ao sistema vê a
+ * troca na hora.
+ */
+function MoreFilters({ state, children }: { state: { isOpen: boolean }; children: ReactNode }) {
+  const { isOpen } = state;
+
+  return (
+    <div
+      aria-hidden={!isOpen}
+      inert={!isOpen}
+      data-state={isOpen ? 'open' : 'closed'}
+      className={cn(
+        'grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
+        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+      )}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div className="border-border border-t p-4">{children}</div>
+      </div>
+    </div>
   );
 }

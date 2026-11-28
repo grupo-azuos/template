@@ -72,4 +72,26 @@ describe('AzuosCollapsibleFilters', () => {
 
     expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
   });
+
+  // triste
+  /* Só a busca e um filtro: sem o que esconder, não há botão que abre um painel vazio. */
+  it('offers no "Filtros" button when nothing is hidden, keeping the clear button', async () => {
+    const onClear = vi.fn();
+    render(
+      <AzuosCollapsibleFilters
+        data={{
+          label: 'Filtros das tarefas',
+          activeCount: 0,
+          primary: <input aria-label="Buscar" />,
+        }}
+        state={{ hasFilter: true }}
+        actions={{ onClear }}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Filtros' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Limpar filtros/ }));
+
+    expect(onClear).toHaveBeenCalledOnce();
+  });
 });

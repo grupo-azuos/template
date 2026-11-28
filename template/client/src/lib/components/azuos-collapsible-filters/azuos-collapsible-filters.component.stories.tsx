@@ -60,3 +60,12 @@ export const SearchOnly: Story = {
     data: { label: 'Filtros dos avisos', activeCount: 0, primary: field('Buscar', 'search') },
   },
 };
+
+/** Só o que fica sempre à vista: sem filtros escondidos, sem o botão "Filtros" (a lista de Tarefas). */
+export const WithoutMoreFilters: Story = {
+  args: {
+    data: { label: 'Filtros das tarefas', activeCount: 0, primary: field('Buscar', 'search') },
+    state: { hasFilter: true },
+    children: undefined,
+  },
+};
