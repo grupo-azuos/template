@@ -364,7 +364,9 @@ function ContentCardMenu({ data, state, actions }: Pick<PartProps, 'data' | 'sta
   if (!menu) return null;
 
   return (
-    <span className="relative z-20 -mt-1 -mr-2 shrink-0">
+    /* `inline-flex`: o botão é um item flexível, e não um bloco de linha de texto — dentro de um
+       `span` comum ele herdava a altura da linha e os três pontinhos desciam para fora do meio. */
+    <span className="relative z-20 -mt-1 -mr-2 inline-flex shrink-0 items-center justify-center">
       <AzuosActionMenu
         data={menu}
         ui={{ isIconOnly: true }}
