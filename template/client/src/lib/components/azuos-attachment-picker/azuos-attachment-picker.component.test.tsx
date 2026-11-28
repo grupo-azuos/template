@@ -366,4 +366,62 @@ describe('AzuosAttachmentPicker', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(label).toHaveAttribute('tabindex', '-1');
   });
+
+  // feliz
+  /* Dois seletores na mesma página: cada rótulo abre o SEU campo, e não o primeiro da página. */
+  it('gives each picker its own field when there are two on the page', async () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { container } = render(
+      <>
+        <AzuosAttachmentPicker
+          data={{ files: [], limits: LIMITS }}
+          actions={{ onChange: first, onError: vi.fn() }}
+        />
+        <AzuosAttachmentPicker
+          data={{ files: [], limits: LIMITS }}
+          actions={{ onChange: second, onError: vi.fn() }}
+        />
+      </>,
+    );
+    const inputs = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="file"]'));
+    const labels = Array.from(container.querySelectorAll('label'));
+
+    expect(new Set(inputs.map((input) => input.id)).size).toBe(2);
+    expect(labels.map((label) => label.htmlFor)).toEqual(inputs.map((input) => input.id));
+    await userEvent.upload(inputs[1]!, fileOf('nota.pdf', 100));
+
+    expect(second).toHaveBeenCalledWith([expect.objectContaining({ name: 'nota.pdf' })]);
+    expect(first).not.toHaveBeenCalled();
+  });
+});
+
+describe('AzuosAttachmentPicker — one file only', () => {
+  const SINGLE = { ...LIMITS, maxCount: 1 };
+
+  // feliz
+  it('offers a single file, says so, and swaps the chosen one for the new one', async () => {
+    const onChange = vi.fn();
+    render(
+      <AzuosAttachmentPicker
+        data={{ files: [fileOf('antigo.pdf', 100)], limits: SINGLE }}
+        actions={{ onChange, onError: vi.fn() }}
+      />,
+    );
+    const input = screen.getByLabelText('Escolher arquivo');
+
+    expect(input).not.toHaveAttribute('multiple');
+    expect(screen.getByText('Até 1 arquivo, de 1 MB')).toBeInTheDocument();
+    await userEvent.upload(input, fileOf('novo.pdf', 100));
+
+    expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ name: 'novo.pdf' })]);
+  });
+
+  // triste
+  it('refuses a second file when the record already has its one', () => {
+    const review = reviewChoice([fileOf('b.pdf', 10)], [], SINGLE, 1);
+
+    expect(review).toEqual({ accepted: [], error: 'Cabe só 1 arquivo.' });
+    expect(limitsSummary(SINGLE)).toBe('Até 1 arquivo, de 1 MB');
+  });
 });

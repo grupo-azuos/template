@@ -58,3 +58,11 @@ export const WithExistingFiles: Story = {
     ui: { className: 'w-96' },
   },
 };
+
+/** Um arquivo só (`maxCount: 1`): sem escolher vários, e o novo troca o escolhido. */
+export const SingleFile: Story = {
+  args: {
+    data: { files: [], limits: { ...LIMITS, maxCount: 1 } },
+    ui: { className: 'w-96' },
+  },
+};
