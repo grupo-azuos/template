@@ -71,6 +71,8 @@ export default defineConfig({
   },
   output: {
     distPath: { root: 'dist' },
-    sourceMap: { js: 'source-map', css: true },
+    /* Sem sourcemap no build: ele publicaria o código-fonte (.tsx, node_modules) com todos os
+       comentários para qualquer um abrir no DevTools. */
+    sourceMap: false,
   },
 });
