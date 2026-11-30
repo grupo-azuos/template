@@ -116,8 +116,10 @@ function targetOf(node: HTMLElement, selector: string) {
 
   return {
     opacity: 1,
-    x: rect.left - box.left - node.clientLeft,
-    y: rect.top - box.top - node.clientTop,
+    /* Mais a rolagem da caixa: o destaque mora DENTRO dela e anda com o conteúdo. Numa fileira que
+       rola de lado (o segmentado com muitas opções), sem isto ele caía fora da opção escolhida. */
+    x: rect.left - box.left - node.clientLeft + node.scrollLeft,
+    y: rect.top - box.top - node.clientTop + node.scrollTop,
     width: rect.width,
     height: rect.height,
   };

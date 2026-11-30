@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Siren } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
@@ -222,12 +222,12 @@ describe('AzuosOptionPicker with people', () => {
   });
 });
 
-/* Num diálogo estreito as pastilhas quebram linha dentro do trilho: nada vaza da borda. */
+/* Num diálogo estreito as pastilhas ficam numa linha só: o trilho rola por dentro, com setas. */
 describe('AzuosOptionPicker in a narrow place', () => {
   const SIX = MANY.slice(0, 6);
 
   // feliz
-  it('wraps the pills inside a track that never passes the field width', () => {
+  it('keeps the pills on one line that scrolls inside, with the arrow of the side that has more', async () => {
     render(
       <AzuosOptionPicker
         data={{ value: 'dept-0', options: SIX }}
@@ -236,9 +236,17 @@ describe('AzuosOptionPicker in a narrow place', () => {
       />,
     );
     const track = screen.getByRole('group', { name: 'Departamento' });
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 200 });
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 700 });
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    });
 
-    expect(track).toHaveClass('flex-wrap', 'max-w-full', 'rounded-surface');
-    expect(track.className).not.toContain('rounded-full');
+    expect(track).toHaveClass('flex-nowrap', 'overflow-x-auto', 'scrollbar-none', 'rounded-full');
+    expect(track.className).not.toContain('flex-wrap');
+    expect(screen.getByRole('button', { name: 'Departamento 2' })).toHaveClass('shrink-0');
+    expect(screen.getByRole('button', { name: 'Ver próximas opções' })).toBeEnabled();
   });
 
   // triste
@@ -263,5 +271,6 @@ describe('AzuosOptionPicker in a narrow place', () => {
       'min-w-0',
       'truncate',
     );
+    expect(document.querySelector('[data-slot="scroll-arrow"]')).toBeNull();
   });
 });

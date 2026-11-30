@@ -14,8 +14,8 @@ import { DialogOverlay, DialogPortal } from '../ui/dialog';
  * continuam vindo de `components/ui/dialog`.
  *
  * O CONTEÚDO NUNCA VAZA NEM CORTA NA LATERAL: só rola na vertical, e cada bloco encolhe até a
- * largura do diálogo (ver o corpo, abaixo). Controles com muitas opções dentro dele quebram linha
- * (`AzuosSegmentedControl`, `AzuosOptionPicker`).
+ * largura do diálogo (ver o corpo, abaixo). Controles com muitas opções dentro dele ficam numa
+ * linha só e rolam por dentro, com setas de indicação (`AzuosSegmentedControl`, `AzuosOptionPicker`).
  *
  * No desktop (`sm:` e acima) nada muda: o mesmo modal centrado de sempre. A alça só existe
  * visualmente abaixo de `sm`, e é por isso que o gesto de arrastar nunca entra em conflito com a

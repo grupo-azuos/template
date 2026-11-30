@@ -79,8 +79,8 @@ export const WithoutCloseButton: Story = {
 /**
  * Caso limite: conteúdo LARGO (o "Corrigir manutenção" do chamados) — um controle segmentado com
  * muitas opções, frases prontas em chips, um código comprido sem espaço e dois campos lado a lado.
- * Nada vaza nem corta na lateral: as opções e os chips quebram linha, a palavra comprida quebra, e
- * só existe rolagem vertical.
+ * Nada vaza nem corta na lateral: o segmentado fica numa linha e rola por dentro (com as setas), os
+ * chips quebram linha, a palavra comprida quebra, e o diálogo só rola na vertical.
  */
 export const WideContent: Story = {
   args: {},

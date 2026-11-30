@@ -1,4 +1,3 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 
 import { useFillAvailableHeight } from '../../hooks/use-fill-available-height/use-fill-available-height';
@@ -8,6 +7,7 @@ import {
   useHorizontalShelf,
 } from '../../hooks/use-horizontal-shelf/use-horizontal-shelf';
 import { cn } from '../../utils/cn.util';
+import { AzuosScrollArrow } from '../azuos-scroll-arrow/azuos-scroll-arrow.component';
 
 /**
  * O QUADRO KANBAN — a fileira de colunas (`AzuosKanbanColumn`) que rola de lado.
@@ -134,58 +134,22 @@ function KanbanBoardNav({
       <div className="min-w-0">{ui.toolbar}</div>
       {hasHidden ? (
         <nav aria-label="Colunas do quadro" className="flex items-center gap-2">
-          <KanbanArrow
+          <AzuosScrollArrow
             data={{ label: 'Ver colunas anteriores' }}
+            ui={{ direction: 'previous' }}
             state={{ isShown: shelf.canPrevious }}
             actions={{ onClick: shelf.onPrevious }}
-          >
-            <ChevronLeft aria-hidden="true" className="size-4" />
-          </KanbanArrow>
+          />
           <KanbanPosition data={data} actions={{ onGoTo: shelf.onGoTo }} />
-          <KanbanArrow
+          <AzuosScrollArrow
             data={{ label: 'Ver próximas colunas' }}
+            ui={{ direction: 'next' }}
             state={{ isShown: shelf.canNext }}
             actions={{ onClick: shelf.onNext }}
-          >
-            <ChevronRight aria-hidden="true" className="size-4" />
-          </KanbanArrow>
+          />
         </nav>
       ) : null}
     </div>
-  );
-}
-
-/**
- * A seta: some (sem sair do lugar, para o indicador não pular) quando não há mais colunas daquele
- * lado. Escondida, sai também do foco e da leitura de tela.
- */
-function KanbanArrow({
-  data,
-  state,
-  actions,
-  children,
-}: {
-  data: { label: string };
-  state: { isShown: boolean };
-  actions: { onClick: () => void };
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={data.label}
-      aria-hidden={state.isShown ? undefined : true}
-      tabIndex={state.isShown ? undefined : -1}
-      disabled={!state.isShown}
-      onClick={actions.onClick}
-      className={cn(
-        'control-icon-sm rounded-button bg-muted text-foreground hover:bg-hover-veil inline-flex items-center justify-center transition-opacity duration-200 motion-reduce:transition-none',
-        'focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:outline-none',
-        state.isShown ? 'opacity-100' : 'pointer-events-none opacity-0',
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

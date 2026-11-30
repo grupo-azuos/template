@@ -84,8 +84,13 @@ function isSameShelf(a: ShelfState, b: ShelfState): boolean {
   );
 }
 
-/** Quanto anda um passo: a largura de um item mais o vão entre eles. */
-function stepOf(box: HTMLElement): number {
+/**
+ * Quanto anda um passo. `item`: a largura de um item mais o vão (a coluna do quadro). `page`: quase
+ * a largura à vista, deixando um pedaço do que já se via como referência (as opções de um
+ * segmentado, que são pequenas demais para andar uma a uma).
+ */
+function stepOf(box: HTMLElement, step: ShelfStep = 'item'): number {
+  if (step === 'page') return Math.max(box.clientWidth * 0.8, 1);
   const first = box.children[0];
   if (!first) return box.clientWidth;
   const gap = Number.parseFloat(getComputedStyle(box).columnGap) || 0;
@@ -101,7 +106,34 @@ function scrollBehavior(): ScrollBehavior {
   return prefersReducedMotion() ? 'auto' : 'smooth';
 }
 
-export function useHorizontalShelf(): HorizontalShelf {
+export type ShelfStep = 'item' | 'page';
+
+export type HorizontalShelfOptions = {
+  step?: ShelfStep;
+  /**
+   * O item que tem de ficar À VISTA (a opção escolhida de um segmentado): o seletor dele e a chave
+   * que, ao mudar, traz ele para dentro da caixa — sem isto a opção escolhida podia nascer
+   * escondida fora da borda.
+   */
+  reveal?: { selector: string; key: string };
+};
+
+/** Traz o item para dentro da caixa, rolando o mínimo — só na horizontal, a página não se mexe. */
+export function revealInside(box: HTMLElement, target: Element, behavior: ScrollBehavior): void {
+  const frame = box.getBoundingClientRect();
+  const rect = target.getBoundingClientRect();
+  if (rect.left < frame.left) {
+    box.scrollTo({ left: box.scrollLeft - (frame.left - rect.left), behavior });
+    return;
+  }
+  if (rect.right > frame.right)
+    box.scrollTo({ left: box.scrollLeft + (rect.right - frame.right), behavior });
+}
+
+export function useHorizontalShelf(options: HorizontalShelfOptions = {}): HorizontalShelf {
+  const { step, reveal } = options;
+  const revealSelector = reveal?.selector;
+  const revealKey = reveal?.key;
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [shelf, setShelf] = useState<ShelfState>(EMPTY);
   const [isPanning, setIsPanning] = useState(false);
@@ -135,13 +167,19 @@ export function useHorizontalShelf(): HorizontalShelf {
     };
   }, [box]);
 
+  useEffect(() => {
+    const target = revealSelector ? box?.querySelector(revealSelector) : null;
+    if (!box || !target) return;
+    revealInside(box, target, 'auto');
+  }, [box, revealSelector, revealKey]);
+
   const onPrevious = useCallback(() => {
-    box?.scrollBy({ left: -stepOf(box), behavior: scrollBehavior() });
-  }, [box]);
+    box?.scrollBy({ left: -stepOf(box, step), behavior: scrollBehavior() });
+  }, [box, step]);
 
   const onNext = useCallback(() => {
-    box?.scrollBy({ left: stepOf(box), behavior: scrollBehavior() });
-  }, [box]);
+    box?.scrollBy({ left: stepOf(box, step), behavior: scrollBehavior() });
+  }, [box, step]);
 
   const onGoTo = useCallback(
     (index: number) => {

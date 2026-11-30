@@ -107,13 +107,12 @@ export const WithPeople: Story = {
 };
 
 /**
- * Caso limite: seis pastilhas de filtro num lugar estreito (um diálogo). Elas quebram linha dentro
- * do trilho, que nunca passa da largura do campo; em duas linhas o trilho vira uma caixa de cantos
- * redondos.
+ * Caso limite: seis pastilhas de filtro num lugar estreito (um diálogo). O trilho fica numa linha
+ * só e rola por dentro, sem barra à vista, com as setas pequenas ao lado indicando onde há mais.
  */
 export const WrapsInANarrowPlace: Story = {
   args: {
-    data: { value: 'dept-1', options: MANY.slice(0, 6) },
+    data: { value: 'dept-5', options: MANY.slice(0, 6) },
     ui: { ariaLabel: 'Departamento' },
   },
   render: (args) => (

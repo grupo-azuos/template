@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { readShelf, useHorizontalShelf } from './use-horizontal-shelf';
+import { readShelf, revealInside, useHorizontalShelf } from './use-horizontal-shelf';
 
 function box(scrollLeft: number) {
   const element = document.createElement('div');
@@ -97,5 +97,38 @@ describe('useHorizontalShelf panning', () => {
 
     expect(shelf.scrollLeft).toBe(100);
     expect(screen.getByTestId('panning')).toHaveTextContent('false');
+  });
+});
+
+describe('revealInside', () => {
+  function frame() {
+    const element = document.createElement('div');
+    element.scrollLeft = 100;
+    element.getBoundingClientRect = () => ({ left: 0, right: 200 }) as DOMRect;
+    element.scrollTo = vi.fn();
+    return element;
+  }
+
+  // feliz
+  /* A opção escolhida além da borda direita entra rolando só o que falta. */
+  it('scrolls just enough to bring a hidden item into view', () => {
+    const box = frame();
+    const target = document.createElement('button');
+    target.getBoundingClientRect = () => ({ left: 220, right: 300 }) as DOMRect;
+
+    revealInside(box, target, 'auto');
+
+    expect(box.scrollTo).toHaveBeenCalledWith({ left: 200, behavior: 'auto' });
+  });
+
+  // triste
+  it('does not move when the item is already in view', () => {
+    const box = frame();
+    const target = document.createElement('button');
+    target.getBoundingClientRect = () => ({ left: 20, right: 80 }) as DOMRect;
+
+    revealInside(box, target, 'auto');
+
+    expect(box.scrollTo).not.toHaveBeenCalled();
   });
 });

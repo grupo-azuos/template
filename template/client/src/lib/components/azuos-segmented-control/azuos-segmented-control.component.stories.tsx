@@ -40,7 +40,7 @@ export const TwoOptions: Story = {
   args: { data: { value: 'all', options: options.slice(0, 2) } },
 };
 
-/** Caso limite: tela de celular — os botões quebram linha, a página não rola de lado. */
+/** Caso limite: tela de celular — o trilho rola por dentro numa linha só, a página não rola de lado. */
 export const OnPhone: Story = {
   render: (args) => (
     <div className="w-[360px]">
@@ -50,14 +50,14 @@ export const OnPhone: Story = {
 };
 
 /**
- * Caso limite: MUITAS opções num lugar estreito (o diálogo "Corrigir manutenção"). As opções
- * quebram linha dentro do trilho, que vira uma caixa de cantos redondos — nada corta na borda,
- * nada rola de lado escondido. A opção de nome comprido demais quebra o próprio texto.
+ * Caso limite: MUITAS opções num lugar estreito (o diálogo "Corrigir manutenção"). O trilho fica
+ * numa linha só e rola por dentro, sem barra à vista; as setas pequenas ao lado mostram de que
+ * lado há mais opções. A escolhida nasce à vista, mesmo lá no fim.
  */
 export const ManyOptionsInADialog: Story = {
   args: {
     data: {
-      value: 'corrective',
+      value: 'emergency',
       options: [
         { value: 'preventive', label: 'Preventiva' },
         { value: 'corrective', label: 'Corretiva' },
