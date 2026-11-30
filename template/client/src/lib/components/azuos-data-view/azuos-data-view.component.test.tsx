@@ -3,7 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { CheckCircle2, Clock, FileQuestion } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AzuosDataView, type AzuosDataViewProps, notFoundTitleOf } from './azuos-data-view.component';
+import {
+  AzuosDataView,
+  type AzuosDataViewProps,
+  notFoundTitleOf,
+} from './azuos-data-view.component';
 
 type Overrides = {
   data?: Partial<AzuosDataViewProps['data']>;
@@ -42,7 +46,13 @@ function renderView(overrides: Overrides = {}) {
         ],
         selectedCardKey: null,
         indicators: [
-          { key: 'no-description', label: 'Sem descrição', count: 2, tone: 'yellow', icon: FileQuestion },
+          {
+            key: 'no-description',
+            label: 'Sem descrição',
+            count: 2,
+            tone: 'yellow',
+            icon: FileQuestion,
+          },
         ],
         selectedIndicatorKeys: [],
         search: { value: '', placeholder: 'Título, descrição ou pessoa' },
@@ -133,6 +143,31 @@ describe('AzuosDataView', () => {
 
     expect(screen.getByRole('table', { name: 'Tabela de tarefas' })).toBeInTheDocument();
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+  });
+
+  // feliz
+  /* Dentro de uma aba (Receitas do extrato): a tela em volta já tem o cabeçalho e a moldura. */
+  it('drops the page header when it lives inside a bigger screen', () => {
+    renderView({ ui: { isSection: true } });
+
+    expect(screen.queryByRole('heading', { name: 'Tarefas' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Tarefas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'A fazer 3: filtrar a lista' })).toBeInTheDocument();
+  });
+
+  // feliz
+  it('puts the menu icon next to the title, when the screen has one', () => {
+    renderView({ ui: { icon: Clock } });
+
+    const heading = screen.getByRole('heading', { name: 'Tarefas' });
+    expect(heading.querySelector('svg')).not.toBeNull();
+  });
+
+  // triste
+  it('keeps the title alone when the screen has no icon', () => {
+    renderView();
+
+    expect(screen.getByRole('heading', { name: 'Tarefas' }).querySelector('svg')).toBeNull();
   });
 
   // feliz

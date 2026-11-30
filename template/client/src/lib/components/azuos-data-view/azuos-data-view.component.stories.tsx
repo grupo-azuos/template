@@ -69,7 +69,13 @@ const meta = {
       selectedCardKey: null,
       indicators: [
         { key: 'new', label: 'Novas na semana', count: 4, tone: 'blue', icon: CalendarPlus },
-        { key: 'no-description', label: 'Sem descrição', count: 9, tone: 'yellow', icon: FileQuestion },
+        {
+          key: 'no-description',
+          label: 'Sem descrição',
+          count: 9,
+          tone: 'yellow',
+          icon: FileQuestion,
+        },
       ],
       selectedIndicatorKeys: [],
       search: { value: '', placeholder: 'Título, descrição ou pessoa' },
@@ -82,7 +88,11 @@ const meta = {
     },
     ui: {
       headerActions: (
-        <AzuosActionButton data={{ label: 'Nova tarefa' }} ui={{ icon: Plus }} actions={{ onClick: fn() }} />
+        <AzuosActionButton
+          data={{ label: 'Nova tarefa' }}
+          ui={{ icon: Plus }}
+          actions={{ onClick: fn() }}
+        />
       ),
       featuredFilter: (
         <AzuosFilterField data={{ label: 'Criada por' }}>
@@ -139,7 +149,13 @@ const meta = {
         </AzuosTable>
       ),
     },
-    state: { isLoading: false, error: null, isEmpty: false, isFilteredOut: false, hasFilter: false },
+    state: {
+      isLoading: false,
+      error: null,
+      isEmpty: false,
+      isFilteredOut: false,
+      hasFilter: false,
+    },
     actions: {
       onSearchChange: fn(),
       onCardToggle: fn(),
@@ -163,6 +179,16 @@ export const Default: Story = {};
 /** A lista (tabela) com rolagem infinita, para quem escolheu "Ver em tabela". */
 export const ListMode: Story = {
   args: { data: { ...meta.args.data, paging: paging('table') } },
+};
+
+/** Dentro de uma tela maior (uma aba): sem o cabeçalho e sem a moldura de página. */
+export const AsSection: Story = {
+  args: { ui: { ...meta.args.ui, isSection: true } },
+};
+
+/** O cabeçalho com o ícone do item do menu, nas telas que já o tinham. */
+export const WithIcon: Story = {
+  args: { ui: { ...meta.args.ui, icon: ListChecks } },
 };
 
 /** Um card principal escolhido, um indicador marcado e um filtro do painel valendo. */
@@ -193,7 +219,11 @@ export const Empty: Story = {
     ui: {
       ...meta.args.ui,
       emptyAction: (
-        <AzuosActionButton data={{ label: 'Nova tarefa' }} ui={{ icon: Plus }} actions={{ onClick: fn() }} />
+        <AzuosActionButton
+          data={{ label: 'Nova tarefa' }}
+          ui={{ icon: Plus }}
+          actions={{ onClick: fn() }}
+        />
       ),
     },
   },

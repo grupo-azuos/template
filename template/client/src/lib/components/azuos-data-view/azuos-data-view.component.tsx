@@ -74,6 +74,8 @@ export type AzuosDataViewProps = {
     empty: { title: string; description: string };
   };
   ui: {
+    /** O ícone do item do menu, ao lado do título (o cabeçalho das telas que já o tinham). */
+    icon?: LucideIcon;
     /** A ação principal do cabeçalho (e, se houver, as secundárias). */
     headerActions?: ReactNode;
     /** O botão do vazio de verdade ("Nova tarefa"). */
@@ -90,6 +92,12 @@ export type AzuosDataViewProps = {
     /** A tabela (`AzuosTable`) com as linhas que já rolaram. */
     renderTable: () => ReactNode;
     className?: string;
+    /**
+     * A tela de dados DENTRO de uma tela maior (uma aba, como Receitas e Despesas do extrato):
+     * sem o cabeçalho e sem a moldura de página — quem está em volta já tem os dois. O título
+     * vira o nome da seção, para o leitor de tela.
+     */
+    isSection?: boolean;
   };
   state: {
     isLoading: boolean;
@@ -115,12 +123,37 @@ export type AzuosDataViewProps = {
 };
 
 export function AzuosDataView({ data, ui, state, actions }: AzuosDataViewProps) {
+  if (ui.isSection) {
+    return (
+      <section className={cn('flex flex-col gap-5', ui.className)} aria-label={data.title}>
+        <DataViewContent data={data} ui={ui} state={state} actions={actions} />
+      </section>
+    );
+  }
+
   return (
-    <div className={cn('mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pb-10 sm:px-6', ui.className)}>
-      <AzuosPageHeader data={{ title: data.title, description: data.description }}>
+    <div
+      className={cn(
+        'mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pb-10 sm:px-6',
+        ui.className,
+      )}
+    >
+      <AzuosPageHeader
+        data={{ title: data.title, description: data.description }}
+        ui={{ icon: ui.icon }}
+      >
         {ui.headerActions}
       </AzuosPageHeader>
 
+      <DataViewContent data={data} ui={ui} state={state} actions={actions} />
+    </div>
+  );
+}
+
+/** Tudo abaixo do cabeçalho: cards, selos, barra de filtros, aviso e a lista. */
+function DataViewContent({ data, ui, state, actions }: AzuosDataViewProps) {
+  return (
+    <>
       <DataViewCards data={data} state={state} actions={actions} />
 
       <AzuosIndicatorChips
@@ -134,7 +167,7 @@ export function AzuosDataView({ data, ui, state, actions }: AzuosDataViewProps) 
       {ui.notice}
 
       <DataViewBody data={data} ui={ui} state={state} actions={actions} />
-    </div>
+    </>
   );
 }
 
@@ -256,11 +289,7 @@ function DataViewBody({ data, ui, state, actions }: AzuosDataViewProps) {
 }
 
 /** A lista no modo da vez, com a barra em cima e o pé que pagina (cards) ou pede mais (lista). */
-function DataViewList({
-  data,
-  ui,
-  actions,
-}: Pick<AzuosDataViewProps, 'data' | 'ui' | 'actions'>) {
+function DataViewList({ data, ui, actions }: Pick<AzuosDataViewProps, 'data' | 'ui' | 'actions'>) {
   const toolbar = { ...data.paging, noun: data.noun, gender: data.gender };
   const isTable = data.paging.layout === 'table';
 
