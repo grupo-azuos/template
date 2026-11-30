@@ -241,6 +241,16 @@ describe('AzuosTaskListView', () => {
   });
 
   // feliz
+  /* A linha INTEIRA abre: clicar na situação ou no autor também, não só no título. */
+  it('opens the task from any cell of the row, not only the title', async () => {
+    const actions = renderView({ data: { paging: paging('table') } });
+
+    await userEvent.click(screen.getByText('Em andamento'));
+
+    expect(actions.onEdit).toHaveBeenCalledWith(task);
+  });
+
+  // feliz
   it('opens the task from the table row, also by the keyboard', async () => {
     const actions = renderView({ data: { paging: paging('table') } });
 

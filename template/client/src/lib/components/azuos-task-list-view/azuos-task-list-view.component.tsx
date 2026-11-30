@@ -315,17 +315,11 @@ function TaskRow({
   const open = canEdit ? () => actions.onEdit(task) : undefined;
 
   return (
-    /* A linha inteira abre a tarefa, como o card; pelo teclado, Enter e Espaço fazem o mesmo. */
+    /* A linha INTEIRA abre a tarefa, como o card — mouse em qualquer ponto, e pelo teclado Tab até
+       ela e Enter ou Espaço (o `AzuosTableRow` cuida disso). A coluna de ações não abre junto. */
     <AzuosTableRow
-      tabIndex={open ? 0 : undefined}
       aria-label={open ? `Abrir a tarefa ${task.title}` : undefined}
-      onClick={open}
-      onKeyDown={(event) => {
-        if (!open || (event.key !== 'Enter' && event.key !== ' ')) return;
-        event.preventDefault();
-        open();
-      }}
-      className={open ? 'cursor-pointer' : undefined}
+      actions={{ onOpen: open }}
     >
       <AzuosTableCell className="text-ink-900 font-medium">
         <AzuosTableText data={{ text: task.title }} ui={{ className: 'max-w-72' }} />

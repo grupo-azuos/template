@@ -230,3 +230,31 @@ export const WideWithStickyActions: Story = {
     </div>
   ),
 };
+
+/**
+ * A tabela que ABRE O REGISTRO: a linha inteira é clicável (`actions.onOpen`) — clique em qualquer
+ * célula, ou Tab até a linha e Enter. A coluna de ações tem o clique dela e não abre junto.
+ */
+export const RowsThatOpen: Story = {
+  render: () => (
+    <AzuosTable>
+      <Head />
+      <AzuosTableBody>
+        {ROWS.map((row) => (
+          <AzuosTableRow
+            key={row.title}
+            aria-label={`Abrir a tarefa ${row.title}`}
+            actions={{ onOpen: fn() }}
+          >
+            <AzuosTableCell className="font-medium">{row.title}</AzuosTableCell>
+            <AzuosTableCell>{row.owner}</AzuosTableCell>
+            <AzuosTableCell>
+              <AzuosStatusBadge data={{ label: row.status }} ui={{ tone: row.tone, size: 'sm' }} />
+            </AzuosTableCell>
+            <RowActions title={row.title} />
+          </AzuosTableRow>
+        ))}
+      </AzuosTableBody>
+    </AzuosTable>
+  ),
+};

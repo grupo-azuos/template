@@ -659,8 +659,8 @@
    instante — antes o véu da célula era uma imagem de fundo, que não anima: ela acendia na hora
    e a linha 150ms depois, e ao descer o mouse a célula de baixo "chegava" antes da linha.
 
-   Os mesmos estados da linha valem para a célula: hover, menu da linha aberto (`aria-expanded`)
-   e linha selecionada.
+   Os mesmos estados da linha valem para a célula: hover, foco do teclado na linha que abre o
+   registro, menu da linha aberto (`aria-expanded`) e linha selecionada.
    ========================================================================== */
 @utility table-sticky-end {
   position: sticky;
@@ -674,6 +674,7 @@
   );
 
   tr:hover > &,
+  tr:focus-visible > &,
   tr:has([aria-expanded='true']) > & {
     background-color: var(--hover-surface);
   }

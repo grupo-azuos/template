@@ -12,6 +12,7 @@ import {
   AzuosTableHeader,
   AzuosTableRow,
   AzuosTableText,
+  rowOpensFrom,
 } from './azuos-table.component';
 import tokensCss from '../../theme/tokens.css?raw';
 
@@ -260,5 +261,82 @@ describe('AzuosTableRow with the sticky actions cell', () => {
 
     expect(row).toHaveClass('hover:bg-hover-veil', 'has-aria-expanded:bg-hover-veil');
     expect(row?.className).not.toContain('bg-muted/50');
+  });
+});
+
+/* Na tabela que abre o registro, a LINHA inteira é clicável — mouse e teclado —, e o que tem
+   clique próprio dentro dela não abre junto. */
+describe('AzuosTableRow that opens the record', () => {
+  function renderRow(onOpen = vi.fn()) {
+    render(
+      <AzuosTable>
+        <AzuosTableBody>
+          <AzuosTableRow aria-label="Abrir Revisar contrato" actions={{ onOpen }}>
+            <AzuosTableCell>Revisar contrato</AzuosTableCell>
+            <AzuosTableCell>Mariana Ribeiro</AzuosTableCell>
+            <AzuosTableCell>
+              <a href="#contrato">Contrato</a>
+            </AzuosTableCell>
+            <AzuosTableActionsCell>
+              <button type="button">Concluir</button>
+            </AzuosTableActionsCell>
+          </AzuosTableRow>
+        </AzuosTableBody>
+      </AzuosTable>,
+    );
+
+    return onOpen;
+  }
+
+  // feliz
+  it('opens from a click anywhere on the row, and by Enter or Space on the focused row', () => {
+    const onOpen = renderRow();
+    const row = screen.getByRole('row', { name: 'Abrir Revisar contrato' });
+
+    fireEvent.click(screen.getByText('Mariana Ribeiro'));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    expect(row).toHaveAttribute('tabindex', '0');
+    expect(row).toHaveClass('cursor-pointer');
+    fireEvent.keyDown(row, { key: 'Enter' });
+    fireEvent.keyDown(row, { key: ' ' });
+    expect(onOpen).toHaveBeenCalledTimes(3);
+  });
+
+  // triste
+  it('does not open from the actions column, a link inside it, or a key on an inner button', () => {
+    const onOpen = renderRow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Contrato' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Concluir' }), { key: 'Enter' });
+
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  // triste
+  /* Um menu aberto no `portal` (fora da linha na página) não abre o registro pelo clique dele. */
+  it('does not open from something outside the row on the page', () => {
+    const row = document.createElement('tr');
+    const outside = document.createElement('div');
+
+    expect(rowOpensFrom(outside, row)).toBe(false);
+  });
+
+  // triste
+  it('is a plain row without onOpen: no focus stop, no pointer', () => {
+    render(
+      <AzuosTable>
+        <AzuosTableBody>
+          <AzuosTableRow>
+            <AzuosTableCell>Revisar contrato</AzuosTableCell>
+          </AzuosTableRow>
+        </AzuosTableBody>
+      </AzuosTable>,
+    );
+    const row = screen.getByText('Revisar contrato').closest('tr');
+
+    expect(row).not.toHaveAttribute('tabindex');
+    expect(row).not.toHaveClass('cursor-pointer');
   });
 });
