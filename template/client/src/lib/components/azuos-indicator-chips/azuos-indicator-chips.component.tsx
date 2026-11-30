@@ -88,7 +88,7 @@ function IndicatorChip({
       style={state.isSelected ? undefined : { backgroundColor: cardToneVeilOf(item.tone) }}
       className={cn(
         'control-sm rounded-chip inline-flex max-w-full items-center gap-1.5 px-3 text-sm font-medium',
-        'focus-visible:ring-ring/50 transition-colors outline-none focus-visible:ring-[3px] disabled:cursor-default',
+        'focus-visible:ring-ring transition-colors outline-none focus-visible:ring-2 disabled:cursor-default',
         state.isSelected ? tone.dot : 'text-foreground',
       )}
     >
