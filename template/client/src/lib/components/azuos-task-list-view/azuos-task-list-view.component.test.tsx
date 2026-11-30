@@ -20,6 +20,15 @@ const task: Task = {
   updatedBy: null,
 };
 
+/** Os números da barra da lista; o formato é o do teste (cards, salvo dito o contrário). */
+function paging(layout: 'table' | 'card', total = 1): AzuosTaskListViewProps['data']['paging'] {
+  return {
+    layout,
+    scroll: { loaded: total, totalItems: total, hasMore: false },
+    pages: { page: 1, pageSize: 12, totalItems: total, totalPages: 1 },
+  };
+}
+
 function renderView(
   overrides: {
     data?: Partial<AzuosTaskListViewProps['data']>;
@@ -35,12 +44,17 @@ function renderView(
     onStatusChange: vi.fn(),
     onClearFilters: vi.fn(),
     onRetry: vi.fn(),
+    onPageChange: vi.fn(),
+    onLoadMore: vi.fn(),
   };
+  const tasks = overrides.data?.tasks ?? [task];
 
   render(
     <AzuosTaskListView
       data={{
-        tasks: [task],
+        tasks,
+        visibleTasks: tasks,
+        paging: paging('card', tasks.length),
         total: 1,
         progress: { percentage: 0, done: 0, total: 1 },
         filter: { search: '', status: '' },
@@ -187,5 +201,46 @@ describe('AzuosTaskListView', () => {
     const items = taskMenuItems({ ...task, status: 'done' }, false);
 
     expect(items.map((item) => item.label)).toEqual(['Reabrir tarefa', 'Editar tarefa']);
+  });
+
+  // feliz
+  /* A tabela: a linha abre a tarefa, e a ação da linha é só ícone — concluir e o menu. */
+  it('lists the tasks in the table, with icon-only row actions', async () => {
+    const actions = renderView({ data: { paging: paging('table') } });
+
+    expect(screen.getByRole('columnheader', { name: 'Tarefa' })).toBeInTheDocument();
+    expect(screen.getByText('1 de 1 tarefa')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Concluir a tarefa Ligar para o cliente' }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ações da tarefa Ligar para o cliente' }),
+    );
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Excluir tarefa' }));
+
+    expect(actions.onToggleDone).toHaveBeenCalledWith(task);
+    expect(actions.onAskDelete).toHaveBeenCalledWith(task);
+    expect(actions.onEdit).not.toHaveBeenCalled();
+  });
+
+  // feliz
+  it('opens the task from the table row, also by the keyboard', async () => {
+    const actions = renderView({ data: { paging: paging('table') } });
+
+    await userEvent.click(screen.getByRole('row', { name: 'Abrir a tarefa Ligar para o cliente' }));
+    screen.getByRole('row', { name: 'Abrir a tarefa Ligar para o cliente' }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(actions.onEdit).toHaveBeenCalledTimes(2);
+  });
+
+  // triste
+  it('gives a read-only profile the table without the actions column', () => {
+    renderView({ data: { paging: paging('table') }, state: { canEdit: false } });
+
+    expect(screen.queryByRole('columnheader', { name: 'Ações' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ações da tarefa Ligar para o cliente' }),
+    ).not.toBeInTheDocument();
   });
 });

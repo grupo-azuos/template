@@ -43,6 +43,10 @@ export type AzuosBoardCanvasProps = {
     results: Record<string, WidgetState>;
     /** O nome do filtro salvo de cada bloco, pelo id do filtro. */
     filterNames: Record<string, string>;
+    /** Os feriados, para os blocos de calendário. @default nenhum */
+    holidays?: readonly { date: string; name: string }[];
+    /** A UF dos feriados estaduais — o seletor dos blocos de calendário. @default sem seletor */
+    holidayState?: { value: string; options: { value: string; label: string }[] };
   };
   /**
    * `canDrop`: aceita um tipo de bloco arrastado (montando, e com vaga). `canEdit`: quem vê pode
@@ -55,6 +59,8 @@ export type AzuosBoardCanvasProps = {
     onRemoveWidget: (id: string) => void;
     onChangeKind?: (id: string, kind: Widget['kind']) => void;
     onDuplicateWidget?: (id: string) => void;
+    /** Trocou a UF dos feriados num bloco de calendário. */
+    onHolidayStateChange?: (state: string) => void;
     /** Clicou num item de um bloco (barra, fatia, linha, card): abre a lista da fonte. */
     onOpenItem?: (widget: Widget, item: BoardItem) => void;
     /** Um tipo solto numa casa da grade: o bloco novo nasce ali, naquele tamanho. */
@@ -238,6 +244,8 @@ export function AzuosBoardCanvas({ data, state, actions }: AzuosBoardCanvasProps
                   data={{
                     widget,
                     result: data.results[widget.id] ?? EMPTY_RESULT,
+                    holidays: data.holidays,
+                    holidayState: data.holidayState,
                     filterName: widget.filterId
                       ? (data.filterNames[widget.filterId] ?? null)
                       : null,
@@ -248,6 +256,7 @@ export function AzuosBoardCanvas({ data, state, actions }: AzuosBoardCanvasProps
                     onRemove: actions.onRemoveWidget,
                     onChangeKind: actions.onChangeKind,
                     onDuplicate: actions.onDuplicateWidget,
+                    onHolidayStateChange: actions.onHolidayStateChange,
                     /* Montando, o clique é para arrumar o bloco, não para sair da tela. */
                     onOpenItem: state.isEditing ? undefined : actions.onOpenItem,
                   }}

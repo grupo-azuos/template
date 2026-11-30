@@ -50,6 +50,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/**
+ * Com filtros valendo: o cartão de filtros do grupo nasce aberto (o tipo escondido está valendo),
+ * com o número no botão e o "Limpar filtros" na linha de cima.
+ */
 export const Filtered: Story = {
   args: {
     data: {

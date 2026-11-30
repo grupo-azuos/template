@@ -37,6 +37,17 @@ vi.mock('../api/dashboard-boards.api', () => ({
   },
 }));
 
+vi.mock('../api/holidays.api', () => ({
+  holidaysApi: {
+    list: vi.fn(async (year: number, state: string) => ({
+      holidays: [{ date: `${year}-11-15`, name: `Proclamação ${state}`, level: 'national' }],
+      year,
+      state,
+      source: 'brasilapi',
+    })),
+  },
+}));
+
 vi.mock('../api/users.api', () => ({
   usersApi: { list: vi.fn(async () => ({ people: [], isConnected: false })) },
 }));
@@ -106,6 +117,21 @@ describe('useDashboardBoardModel', () => {
     expect(result.current.data.widgets).toEqual([LIST]);
     expect(result.current.state.canEdit).toBe(true);
     expect(dashboardBoardsApi.data).toHaveBeenCalledWith(widgetQueryOf(LIST));
+  });
+
+  // feliz
+  // feliz
+  /* Os calendários do painel pintam o feriado: os deste ano e do próximo, da UF escolhida. */
+  it('brings the holidays of this year and the next, and those of another state when asked', async () => {
+    const { result } = renderHook(useDashboardBoardModel, { wrapper: wrapperFor() });
+    const thisYear = new Date().getFullYear();
+
+    await waitFor(() => expect(result.current.data.holidays).toHaveLength(2));
+    expect(result.current.data.holidays[0]).toMatchObject({ date: `${thisYear}-11-15` });
+    act(() => result.current.actions.onHolidayStateChange('SP'));
+
+    await waitFor(() => expect(result.current.data.holidays[0]?.name).toBe('Proclamação SP'));
+    expect(result.current.data.holidayState.value).toBe('SP');
   });
 
   // feliz

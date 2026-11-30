@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Paperclip } from 'lucide-react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AzuosFileLinks, fileKindOf } from './azuos-file-links.component';
 
@@ -73,5 +73,46 @@ describe('AzuosFileLinks', () => {
   it('falls back to a plain file icon for an unknown extension', () => {
     expect(fileKindOf('fotos.zip').label).toBe('Arquivo');
     expect(fileKindOf('planilha.XLSX').label).toBe('Planilha');
+  });
+});
+
+describe('AzuosFileLinks — address resolved on the click', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // feliz
+  /* O endereço assinado expira: o clique pede um novo, e a aba aberta no gesto vai até ele. */
+  it('asks for a fresh address when opening, and sends the new tab there', async () => {
+    const tab = { opener: {}, location: { href: '' }, close: vi.fn() };
+    vi.stubGlobal(
+      'open',
+      vi.fn(() => tab),
+    );
+    const onResolveUrl = vi.fn(() => Promise.resolve('https://cdn/assinado-agora.pdf'));
+    render(<AzuosFileLinks data={FILE} actions={{ onResolveUrl }} />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Abrir Atestado médico.pdf' }));
+
+    expect(onResolveUrl).toHaveBeenCalledWith('view');
+    await waitFor(() => expect(tab.location.href).toBe('https://cdn/assinado-agora.pdf'));
+  });
+
+  // triste
+  it('tells the screen when the address does not come, and keeps the plain link without it', async () => {
+    const onResolveError = vi.fn();
+    const failure = new Error('Sem permissão');
+    render(
+      <AzuosFileLinks
+        data={FILE}
+        actions={{ onResolveUrl: () => Promise.reject(failure), onResolveError }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: 'Baixar Atestado médico.pdf' }));
+
+    await waitFor(() => expect(onResolveError).toHaveBeenCalledWith(failure));
+    expect(screen.getByRole('link', { name: 'Baixar Atestado médico.pdf' })).toHaveAttribute(
+      'href',
+      FILE.downloadUrl,
+    );
   });
 });

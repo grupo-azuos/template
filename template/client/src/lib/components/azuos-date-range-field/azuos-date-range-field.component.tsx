@@ -142,7 +142,7 @@ export function AzuosDateRangeField({ data, ui, state, actions }: AzuosDateRange
       <input type="hidden" name={`${data.name}From`} value={data.value.from ?? ''} readOnly />
       <input type="hidden" name={`${data.name}To`} value={data.value.to ?? ''} readOnly />
 
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover open={isOpen} onOpenChange={setIsOpen} modal>
         <PopoverTrigger asChild>
           <button
             id={triggerId}

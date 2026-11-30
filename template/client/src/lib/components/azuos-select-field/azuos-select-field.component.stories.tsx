@@ -42,7 +42,10 @@ export const Disabled: Story = {
   args: { ...Default.args, state: { isDisabled: true } },
 };
 
-/** Caso limite: lista de opções longa o bastante para rolar dentro do menu. */
+/**
+ * Caso limite: 21 opções. A partir de quinze (`SELECT_SEARCH_FROM`), o seletor vira combobox com
+ * busca sozinho — rolar a lista procurando é o que a regra proíbe.
+ */
 export const ManyOptions: Story = {
   args: {
     ...Default.args,
@@ -95,4 +98,9 @@ const people = [
 /** Seletor de pessoa: a foto (ou as iniciais) vem antes do nome, no gatilho e em cada linha. */
 export const WithPeople: Story = {
   args: { ...Default.args, data: { value: 'caio', options: people } },
+};
+
+/** Caso limite: sem opção nenhuma, a lista diz isso em vez de abrir vazia. */
+export const WithoutOptions: Story = {
+  args: { ...Default.args, data: { value: '', options: [] } },
 };

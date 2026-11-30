@@ -12,6 +12,7 @@ import { ME_VALUE } from '@template/shared/schemas/dashboard-board.schema';
 
 import { AzuosActionButton } from '../../../../lib/components/azuos-action-button/azuos-action-button.component';
 import { AzuosCheckboxField } from '../../../../lib/components/azuos-checkbox-field/azuos-checkbox-field.component';
+import { AzuosDatePicker } from '../../../../lib/components/azuos-date-picker/azuos-date-picker.component';
 import {
   AzuosPersonPickerField,
   type AzuosPersonPickerPerson,
@@ -173,15 +174,18 @@ function EnumValue(props: ValueEditorProps) {
   );
 }
 
+/**
+ * A DATA DE UMA CONDIÇÃO, no seletor do projeto (`AzuosDatePicker`) — e não no `<input
+ * type="date">` do navegador, que abre o calendário do sistema operacional, muda de navegador para
+ * navegador e é proibido no grupo (regra `native-select`). "Entre" tem as duas pontas.
+ */
 function DateValue(props: ValueEditorProps) {
   if (props.operator !== 'between') {
     return (
-      <Input
-        type="date"
-        aria-label="Data"
-        value={String(props.value ?? '')}
-        onChange={(event) => props.handleOnChange(event.target.value)}
-        className="w-44"
+      <AzuosDatePicker
+        data={{ name: 'filterDate', value: String(props.value ?? '') || null }}
+        ui={{ ariaLabel: 'Data', placeholder: 'Escolha a data', className: 'w-44' }}
+        actions={{ onChange: (value) => props.handleOnChange(value ?? '') }}
       />
     );
   }
@@ -189,20 +193,16 @@ function DateValue(props: ValueEditorProps) {
 
   return (
     <span className="flex items-center gap-2">
-      <Input
-        type="date"
-        aria-label="De"
-        value={from}
-        onChange={(event) => props.handleOnChange([event.target.value, to])}
-        className="w-44"
+      <AzuosDatePicker
+        data={{ name: 'filterDateFrom', value: from || null }}
+        ui={{ ariaLabel: 'De', placeholder: 'De', className: 'w-44' }}
+        actions={{ onChange: (value) => props.handleOnChange([value ?? '', to]) }}
       />
       <span className="text-ink-500 text-sm">até</span>
-      <Input
-        type="date"
-        aria-label="Até"
-        value={to}
-        onChange={(event) => props.handleOnChange([from, event.target.value])}
-        className="w-44"
+      <AzuosDatePicker
+        data={{ name: 'filterDateTo', value: to || null }}
+        ui={{ ariaLabel: 'Até', placeholder: 'Até', className: 'w-44' }}
+        actions={{ onChange: (value) => props.handleOnChange([from, value ?? '']) }}
       />
     </span>
   );

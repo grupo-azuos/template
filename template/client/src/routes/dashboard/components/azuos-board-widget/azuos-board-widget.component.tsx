@@ -11,6 +11,7 @@ import {
   weightLabel,
   widgetIsClickable,
   widgetWeight,
+  widgetCalendarView,
   windowLabel,
   windowRange,
 } from '@template/shared/schemas/dashboard-board.schema';
@@ -18,9 +19,10 @@ import {
 import { AzuosActionButton } from '../../../../lib/components/azuos-action-button/azuos-action-button.component';
 import { AzuosAreaChart } from '../../../../lib/components/azuos-area-chart/azuos-area-chart.component';
 import { AzuosColumnChart } from '../../../../lib/components/azuos-column-chart/azuos-column-chart.component';
-import { AzuosCalendarChart } from '../../../../lib/components/azuos-calendar-chart/azuos-calendar-chart.component';
+import { AzuosDashboardHeroCard } from '../azuos-dashboard-hero-card/azuos-dashboard-hero-card.component';
 import { AzuosDonutChart } from '../../../../lib/components/azuos-donut-chart/azuos-donut-chart.component';
 import { AzuosEchart } from '../../../../lib/components/azuos-echart/azuos-echart.component';
+import { AzuosEventCalendar } from '../../../../lib/components/azuos-event-calendar/azuos-event-calendar.component';
 import { AzuosHeatmapChart } from '../../../../lib/components/azuos-heatmap-chart/azuos-heatmap-chart.component';
 import { AzuosRadarChart } from '../../../../lib/components/azuos-radar-chart/azuos-radar-chart.component';
 import { AzuosRadialChart } from '../../../../lib/components/azuos-radial-chart/azuos-radial-chart.component';
@@ -45,12 +47,11 @@ import { cn } from '../../../../lib/utils/cn.util';
 import { type BoardItem, drillScreenOf } from '../../../../lib/utils/board-link.util';
 import { themeColor } from '../../../../lib/utils/theme-color.util';
 import { type WidgetState } from '../../../../lib/view-models/use-dashboard-board.model';
-import { AzuosAgendaCalendar } from '../azuos-agenda-calendar/azuos-agenda-calendar.component';
 import { AzuosBoardPanelMenu } from '../azuos-board-panel-menu/azuos-board-panel-menu.component';
-import { AzuosDashboardHeroCard } from '../azuos-dashboard-hero-card/azuos-dashboard-hero-card.component';
 import { AzuosWidgetChart } from '../azuos-widget-chart/azuos-widget-chart.component';
+import { dayCountEvents } from './widget-calendar.util';
 import { MAIN_KINDS, OTHER_KINDS, WIDGET_KIND_LOOK } from './widget-kind.util';
-import { cellItemOf, itemOfLabel, sankeyItemOf, timeItemOf } from './widget-items.util';
+import { cellItemOf, dayItemOf, itemOfLabel, sankeyItemOf, timeItemOf } from './widget-items.util';
 import { toHeatmap, toSankey, toStacked } from './widget-pairs.util';
 
 /**
@@ -64,6 +65,10 @@ export type AzuosBoardWidgetProps = {
     widget: Widget;
     result: WidgetState;
     filterName: string | null;
+    /** Os feriados nacionais e da UF escolhida — o fundo do dia nos blocos de calendário. */
+    holidays?: readonly { date: string; name: string }[];
+    /** A UF dos feriados estaduais — o seletor "Feriados de" dos blocos de calendário. */
+    holidayState?: { value: string; options: { value: string; label: string }[] };
   };
   /**
    * `isPreview`: o bloco desenhado dentro do editor. Ali não expande — uma tela cheia aberta de
@@ -78,6 +83,8 @@ export type AzuosBoardWidgetProps = {
     onChangeKind?: (id: string, kind: Widget['kind']) => void;
     /** O "Duplicar" do menu do bloco: uma cópia no fim do painel. */
     onDuplicate?: (id: string) => void;
+    /** Trocou a UF dos feriados no seletor do calendário. */
+    onHolidayStateChange?: (state: string) => void;
     /**
      * Clicou num item (barra, fatia, linha, card, dia): abre a tela da fonte com o recorte do
      * bloco e o valor clicado. Sem ela — montando o painel, ou com os itens não clicáveis — o
@@ -403,6 +410,9 @@ type BodyProps = {
   slices: { label: string; value: number }[];
   isLoading: boolean;
   noun: string;
+  holidays?: AzuosBoardWidgetProps['data']['holidays'];
+  holidayState?: AzuosBoardWidgetProps['data']['holidayState'];
+  onHolidayStateChange?: AzuosBoardWidgetProps['actions']['onHolidayStateChange'];
   /** O item clicado: só existe quando o bloco abre a tela da fonte. */
   onItem?: (item: BoardItem) => void;
 };
@@ -455,27 +465,52 @@ const BODIES: Record<Widget['kind'], (props: BodyProps) => ReactNode> = {
   list: ({ series, slices, onItem }) => (
     <ListBody data={{ slices }} actions={{ onSelect: selectByLabel(series, onItem) }} />
   ),
-  calendar: ({ series, isLoading, noun }) => (
-    <AzuosCalendarChart
-      data={{
-        days: series.map((item) => ({ date: item.key, count: item.value })),
-        seriesLabel: noun,
+  /* O calendário de calor: o calendário da casa, cada dia com o número e a cor da escala — o pico
+     salta aos olhos. A visão em que abre é escolha de quem montou o bloco (o ano, de saída). */
+  calendar: ({ widget, series, isLoading, noun, holidays, holidayState, ...rest }) => (
+    <AzuosEventCalendar
+      data={{ events: dayCountEvents(series, noun, { heat: true }), holidays, holidayState }}
+      ui={{
+        ariaLabel: widget.title,
+        initialView: widgetCalendarView(widget),
+        height: '100%',
+        className: 'min-h-40',
       }}
       state={{ isLoading }}
-      ui={{ heightClass: 'h-full min-h-40' }}
-    />
-  ),
-  /* A agenda: a janela do bloco (até 90 dias) contada a partir de hoje, um mês ao lado do outro. */
-  agenda: ({ widget, series, isLoading, noun }) => (
-    <AzuosAgendaCalendar
-      data={{
-        days: series.map((item) => ({ date: item.key, count: item.value })),
-        range: windowRange(widget.window ?? DEFAULT_WINDOW, todayIso()),
-        seriesLabel: noun,
+      actions={{
+        onHolidayStateChange: rest.onHolidayStateChange,
+        onEventClick: rest.onItem ? (day) => rest.onItem?.(dayItemOf(day)) : undefined,
       }}
-      state={{ isLoading }}
     />
   ),
+  /* A agenda: o calendário da casa, preso na janela do bloco (até 90 dias, contada a partir de
+     hoje) — fora dela não se navega. Feriado é o fundo do dia, com o nome. */
+  agenda: ({ widget, series, isLoading, noun, holidays, holidayState, ...rest }) => {
+    const range = windowRange(widget.window ?? DEFAULT_WINDOW, todayIso());
+
+    return (
+      <AzuosEventCalendar
+        data={{
+          events: dayCountEvents(series, noun),
+          holidays,
+          holidayState,
+          initialDate: range.from,
+          validRange: range,
+        }}
+        ui={{
+          ariaLabel: widget.title,
+          initialView: widgetCalendarView(widget),
+          height: '100%',
+          className: 'min-h-40',
+        }}
+        state={{ isLoading }}
+        actions={{
+          onHolidayStateChange: rest.onHolidayStateChange,
+          onEventClick: rest.onItem ? (day) => rest.onItem?.(dayItemOf(day)) : undefined,
+        }}
+      />
+    );
+  },
   area: ({ series, isLoading, noun, onItem }) => (
     <AzuosAreaChart
       data={{
@@ -774,6 +809,9 @@ function WidgetBody({ data, actions }: Pick<AzuosBoardWidgetProps, 'data' | 'act
       slices={series.map((item) => ({ label: item.label, value: item.value }))}
       isLoading={result.isLoading && !result.data}
       noun={DATA_SOURCES[widget.source].noun}
+      holidays={data.holidays}
+      holidayState={data.holidayState}
+      onHolidayStateChange={actions.onHolidayStateChange}
       onItem={itemClickOf(widget, actions.onOpenItem)}
     />
   );

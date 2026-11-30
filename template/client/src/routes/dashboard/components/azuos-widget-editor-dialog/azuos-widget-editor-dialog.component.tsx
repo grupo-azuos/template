@@ -3,8 +3,12 @@ import { type ReactNode, useState } from 'react';
 
 import { todayIso } from '@template/shared/domain/calendar-date.util';
 import {
+  CALENDAR_VIEW_LABELS,
+  CALENDAR_VIEWS,
+  type CalendarView,
   DATA_SOURCE_KEYS,
   DATA_SOURCES,
+  DAY_WIDGETS,
   type DataSourceKey,
   DEFAULT_WINDOW,
   hasPersonField,
@@ -17,6 +21,8 @@ import {
   WIDGET_WEIGHTS,
   type WidgetPeriod,
   weightLabel,
+  widgetCalendarView,
+  widgetIsClickable,
   widgetSchema,
   type WidgetWindow,
   WINDOW_COUNTS,
@@ -35,6 +41,7 @@ import { AzuosSegmentedControl } from '../../../../lib/components/azuos-segmente
 import { AzuosSelectField } from '../../../../lib/components/azuos-select-field/azuos-select-field.component';
 import { AzuosSubmitButton } from '../../../../lib/components/azuos-submit-button/azuos-submit-button.component';
 import { AzuosTextField } from '../../../../lib/components/azuos-text-field/azuos-text-field.component';
+import { drillScreenOf } from '../../../../lib/utils/board-link.util';
 import { cn } from '../../../../lib/utils/cn.util';
 import { type WidgetState } from '../../../../lib/view-models/use-dashboard-board.model';
 import { AzuosBoardWidget } from '../azuos-board-widget/azuos-board-widget.component';
@@ -45,6 +52,7 @@ import {
   fitGroup,
   followTitle,
   groupOptions,
+  hasItems,
   isPair,
   NO_FILTER,
   NO_GROUP,
@@ -259,7 +267,32 @@ function QueryFields({ data, actions }: WidgetFormProps) {
           <ScopeFields data={data} actions={actions} />
         </div>
       </FormGroup>
+      {hasItems(data.widget.kind) && drillScreenOf(data.widget.source) ? (
+        <FormGroup data={{ legend: 'O clique', hint: 'O que acontece ao clicar num item.' }}>
+          <ClickFields data={data} actions={actions} />
+        </FormGroup>
+      ) : null}
     </>
+  );
+}
+
+/**
+ * Se os itens do bloco são clicáveis: o clique leva à lista da fonte com o recorte do bloco e o
+ * valor clicado — e a frase diz QUAL lista, para quem monta saber o que está prometendo.
+ */
+function ClickFields({ data, actions }: WidgetFormProps) {
+  const { widget } = data;
+
+  return (
+    <AzuosCheckboxField
+      data={{
+        label: 'Itens clicáveis',
+        name: 'widgetIsClickable',
+        description: `Clicar num item abre a lista de ${DATA_SOURCES[widget.source].label} com o recorte do bloco e o valor clicado.`,
+        isChecked: widgetIsClickable(widget),
+      }}
+      actions={{ onChange: (isClickable) => actions.onChange({ isClickable }) }}
+    />
   );
 }
 
@@ -285,7 +318,30 @@ function ChartOptions({ data, actions }: WidgetFormProps) {
           actions={{ onChange: (kind) => change({ kind }) }}
         />
       </FormGroup>
+      {DAY_WIDGETS.includes(widget.kind) ? (
+        <FormGroup data={{ legend: 'O calendário', hint: 'Como ele abre.' }}>
+          <CalendarFields data={data} actions={actions} />
+        </FormGroup>
+      ) : null}
     </>
+  );
+}
+
+/** Os blocos de calendário (o de calor e a agenda): a visão em que abrem. */
+function CalendarFields({ data, actions }: WidgetFormProps) {
+  return (
+    <AzuosFilterField data={{ label: 'Abre em' }}>
+      <AzuosSegmentedControl
+        data={{
+          value: widgetCalendarView(data.widget),
+          options: CALENDAR_VIEWS.map((value) => ({ value, label: CALENDAR_VIEW_LABELS[value] })),
+        }}
+        ui={{ ariaLabel: 'Visão em que o calendário abre' }}
+        actions={{
+          onChange: (view) => actions.onChange({ calendarView: view as CalendarView }),
+        }}
+      />
+    </AzuosFilterField>
   );
 }
 

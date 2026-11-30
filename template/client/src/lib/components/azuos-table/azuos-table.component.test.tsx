@@ -1,14 +1,17 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   AzuosTable,
   AzuosTableActions,
+  AzuosTableActionsCell,
+  AzuosTableActionsHead,
   AzuosTableBody,
   AzuosTableCell,
   AzuosTableHead,
   AzuosTableHeader,
   AzuosTableRow,
+  AzuosTableText,
 } from './azuos-table.component';
 
 function renderTable(props: Parameters<typeof AzuosTable>[0] = {}) {
@@ -92,5 +95,130 @@ describe('AzuosTable', () => {
     expect(screen.getByRole('cell', { name: 'Revisar contrato' }).closest('tr')).toHaveClass(
       'hover:bg-hover-veil',
     );
+  });
+});
+
+describe('AzuosTableText', () => {
+  const NAME = 'AF DE OLIVEIRA LOJA DAS CADEIRAS - FILIAL UBERLANDIA';
+
+  /* O jsdom não mede: a largura de dentro e a de fora são ditas aqui, como o navegador diria. */
+  function measured(scrollWidth: number, clientWidth: number) {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(scrollWidth);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth);
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  // feliz
+  /* REGRESSÃO: o nome comprido passava por cima da coluna do CNPJ. */
+  it('cuts the text on one line, with the column limit, and shows the whole of it on hover', async () => {
+    measured(420, 180);
+    render(<AzuosTableText data={{ text: NAME }} ui={{ className: 'max-w-72' }} />);
+    const text = screen.getByText(NAME);
+
+    expect(text).toHaveClass('block', 'min-w-0', 'truncate', 'max-w-72');
+    fireEvent.mouseEnter(text);
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(NAME);
+  });
+
+  // triste
+  it('gives no tooltip to a text that fits', () => {
+    measured(120, 180);
+    render(<AzuosTableText data={{ text: 'Goiânia' }} />);
+
+    fireEvent.mouseEnter(screen.getByText('Goiânia'));
+
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  // triste
+  it('shows the dash for an empty value, or the text asked for', () => {
+    const { rerender } = render(<AzuosTableText data={{ text: '  ' }} />);
+    expect(screen.getByText('-')).toBeInTheDocument();
+
+    rerender(<AzuosTableText data={{ text: null, empty: 'Sem grupo' }} />);
+    expect(screen.getByText('Sem grupo')).toBeInTheDocument();
+  });
+});
+
+describe('AzuosTableHead', () => {
+  // feliz
+  /* O cabeçalho é frase, em cinza (design-governance §5): caixa alta espaçada é do visual antigo. */
+  it('writes the header as a sentence, without capitals or letter spacing', () => {
+    renderTable();
+    const head = screen.getByRole('columnheader', { name: 'Tarefa' });
+
+    expect(head).toHaveClass('text-ink-500', 'font-medium');
+    expect(head.className).not.toContain('uppercase');
+    expect(head.className).not.toContain('tracking-');
+  });
+});
+
+describe('AzuosTableActionsCell', () => {
+  function renderActions() {
+    return render(
+      <AzuosTable>
+        <AzuosTableHeader>
+          <AzuosTableRow>
+            <AzuosTableHead>Tarefa</AzuosTableHead>
+            <AzuosTableActionsHead />
+          </AzuosTableRow>
+        </AzuosTableHeader>
+        <AzuosTableBody>
+          <AzuosTableRow>
+            <AzuosTableCell>Revisar contrato</AzuosTableCell>
+            <AzuosTableActionsCell>
+              <button type="button" aria-label="Ações da tarefa Revisar contrato" />
+            </AzuosTableActionsCell>
+          </AzuosTableRow>
+        </AzuosTableBody>
+      </AzuosTable>,
+    );
+  }
+
+  // feliz
+  it('keeps the actions column narrow, on one line and stuck to the right', () => {
+    renderActions();
+    const cell = screen
+      .getByRole('button', { name: 'Ações da tarefa Revisar contrato' })
+      .closest('td');
+
+    expect(cell).toHaveClass('w-px', 'whitespace-nowrap', 'table-sticky-end');
+  });
+
+  // triste
+  /* A coluna não tem título à vista — "Ações" alargava a tabela —, mas o leitor de tela ouve. */
+  it('names the actions column only for screen readers', () => {
+    renderActions();
+
+    expect(screen.getByRole('columnheader', { name: 'Ações' })).toHaveClass('w-px');
+    expect(screen.getByText('Ações')).toHaveClass('sr-only');
+  });
+
+  // triste
+  /* A linha abre o registro no clique: concluir pela coluna de ações não pode abrir junto. */
+  it('keeps the click on the actions column from reaching the clickable row', async () => {
+    const onRow = vi.fn();
+    const onAction = vi.fn();
+    render(
+      <AzuosTable>
+        <AzuosTableBody>
+          <AzuosTableRow onClick={onRow}>
+            <AzuosTableCell>Revisar contrato</AzuosTableCell>
+            <AzuosTableActionsCell>
+              <button type="button" onClick={onAction}>
+                Concluir
+              </button>
+            </AzuosTableActionsCell>
+          </AzuosTableRow>
+        </AzuosTableBody>
+      </AzuosTable>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+
+    expect(onAction).toHaveBeenCalledOnce();
+    expect(onRow).not.toHaveBeenCalled();
   });
 });

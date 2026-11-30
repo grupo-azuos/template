@@ -15,11 +15,11 @@ Antes de criar, procure em `client/src/lib/components/`. O sistema de design já
 | Grupo | Componentes |
 |---|---|
 | Ação | `AzuosActionButton` (primary/secondary/ghost/danger, ícone, carregando, pressionado) · `AzuosSubmitButton` · `AzuosButtonGroup` · `AzuosReportExportActions` |
-| Campo | `AzuosTextField` · `AzuosTextAreaField` · `AzuosSelectField` · `AzuosInputGroup` · `AzuosDatePicker` · `AzuosOptionPicker` · `AzuosFilterField` |
+| Campo | `AzuosTextField` · `AzuosTextAreaField` · `AzuosSelectField` · `AzuosInputGroup` · `AzuosDatePicker` · `AzuosTimeField` (hora, sem o seletor do navegador) · `AzuosOptionPicker` · `AzuosFilterField` — data, mês e hora nunca pelo `type` do `AzuosTextField` |
 | Card (o único) | `AzuosContentCard` — registro clicável, número do painel (`data.highlight`) e bloco de conteúdo (`ui.body`) · `AzuosStatCardGrid` (a fileira) |
 | Número | `AzuosProgressBar` · `AzuosUsageMeter` |
 | Selo e pessoa | `AzuosStatusBadge` · `AzuosPersonAvatar` · `AzuosBrandMark` |
-| Superfície | `AzuosTable` (+ `Header`/`Head`/`Row`/`Cell`/`Footer`/`Actions`) · `AzuosCollapsible` |
+| Superfície | `AzuosTable` (+ `Header`/`Head`/`Row`/`Cell`/`Footer`/`Actions`, `ActionsHead`/`ActionsCell` — a coluna de ação estreita presa à direita — e `AzuosTableText`, o texto que corta com "…" e mostra o inteiro no balão) · `AzuosCollapsible` |
 | Gráfico (ECharts) | `AzuosEchart` (a moldura de todos: carregando, vazio, tema, tamanho, rolagem) · `AzuosChartLegend` · `AzuosChartValueList` (valores para leitor de tela) · `AzuosColumnChart` (em pé ou deitada) · `AzuosStackedBarChart` · `AzuosDonutChart` · `AzuosAreaChart` · `AzuosRadarChart` · `AzuosRadialChart` · `AzuosTreemapChart` · `AzuosHeatmapChart` · `AzuosCalendarChart` · `AzuosSankeyChart` |
 | Navegação | `AzuosAppShell` (+ `NavEntry`) · `AzuosNavigationMenu` · `AzuosBreadcrumb` · `AzuosPaginationBar` · `AzuosTableViewToggle` |
 | Diálogo | `AzuosResponsiveDialogContent` (troque o `DialogContent` por ele) · `AzuosConfirmDialog` |

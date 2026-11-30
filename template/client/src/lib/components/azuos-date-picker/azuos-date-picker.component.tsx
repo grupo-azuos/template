@@ -95,7 +95,7 @@ export function AzuosDatePicker({ data, ui, state, actions }: AzuosDatePickerPro
     <div className={cn('relative inline-block w-full', ui?.className)}>
       <input type="hidden" name={data.name} value={data.value ?? ''} readOnly />
 
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover open={isOpen} onOpenChange={setIsOpen} modal>
         <PopoverTrigger asChild>
           <Button
             type="button"

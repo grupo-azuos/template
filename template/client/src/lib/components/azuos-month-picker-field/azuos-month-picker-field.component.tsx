@@ -94,7 +94,8 @@ function MonthPickerControl({
   };
 
   return (
-    <Popover open={isOpen} onOpenChange={handleOpenChange}>
+    /* `modal`: dentro de um diálogo, sem isso a lista não rola (ver `AzuosComboboxField`). */
+    <Popover open={isOpen} onOpenChange={handleOpenChange} modal>
       <PopoverTrigger asChild>
         <button
           id={ids.fieldId}

@@ -101,6 +101,29 @@ describe('AzuosContentCard', () => {
     expect(onMenuSelect).toHaveBeenCalledWith('edit');
   });
 
+  // triste
+  /* REGRESSÃO: o "…" descia para fora do meio do círculo, preso na altura da linha de texto. */
+  it('centres the three dots of the menu, and choosing does not open the card', async () => {
+    const onOpen = vi.fn();
+    render(
+      <AzuosContentCard
+        data={{
+          ...DATA,
+          menu: { label: 'Ações da empresa', items: [{ id: 'edit', label: 'Editar' }] },
+        }}
+        actions={{ onOpen, onMenuSelect: vi.fn() }}
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: 'Ações da empresa' });
+
+    expect(trigger.parentElement).toHaveClass('inline-flex', 'items-center', 'justify-center');
+    expect(trigger).toHaveClass('inline-flex', 'items-center', 'justify-center', 'shrink-0');
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Editar' }));
+
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
   // feliz
   it('shows the pending seal with the count cut at 99', () => {
     render(

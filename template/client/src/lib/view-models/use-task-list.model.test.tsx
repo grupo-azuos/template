@@ -63,6 +63,31 @@ describe('useTaskListModel', () => {
     expect(result.current.data.progress).toEqual({ percentage: 50, done: 1, total: 2 });
   });
 
+  // feliz
+  /* Os dois modos de lista: no computador a tabela abre com o primeiro pedaço e cresce ao rolar. */
+  it('shows the first slice of the table and grows it when the list scrolls', async () => {
+    vi.mocked(tasksApi.list).mockResolvedValue(
+      page(Array.from({ length: 45 }, (_, index) => task({ id: index + 1 }))),
+    );
+    const { result } = await renderModel();
+
+    expect(result.current.data.paging.layout).toBe('table');
+    expect(result.current.data.visibleTasks).toHaveLength(30);
+    act(() => result.current.actions.onLoadMore());
+
+    expect(result.current.data.visibleTasks).toHaveLength(45);
+    expect(result.current.data.paging.scroll.hasMore).toBe(false);
+  });
+
+  // triste
+  it('gives an empty slice and a single page when nothing came back', async () => {
+    vi.mocked(tasksApi.list).mockResolvedValue(page([]));
+    const { result } = await renderModel();
+
+    expect(result.current.data.visibleTasks).toEqual([]);
+    expect(result.current.data.paging.pages.totalPages).toBe(1);
+  });
+
   it('sends the filter to the API, trimmed', async () => {
     const { result } = await renderModel();
 
@@ -166,7 +191,9 @@ describe('useTaskListModel', () => {
 
     act(() => result.current.actions.onClearFilters());
     await waitFor(() =>
-      expect(vi.mocked(tasksApi.list).mock.calls.at(-1)?.[0]).not.toMatchObject({ search: 'cliente' }),
+      expect(vi.mocked(tasksApi.list).mock.calls.at(-1)?.[0]).not.toMatchObject({
+        search: 'cliente',
+      }),
     );
 
     const callsBefore = vi.mocked(tasksApi.list).mock.calls.length;

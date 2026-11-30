@@ -53,6 +53,13 @@ export type AzuosComboboxFieldProps = {
   actions: { onChange: (value: string) => void; onCreate?: (label: string) => void };
 };
 
+/**
+ * A frase da lista SEM OPÇÃO NENHUMA, a mesma em todo seletor do sistema (o `AzuosSelectField`
+ * também a usa). Sem ela a lista abria como uma faixa vazia, que parece defeito; com ela, a
+ * pessoa sabe que não há o que escolher.
+ */
+export const NO_OPTIONS_LABEL = 'Nenhuma opção disponível';
+
 /** Os textos da lista, com os padrões em português reunidos num lugar só. */
 function resolveTexts(ui: NonNullable<AzuosComboboxFieldProps['ui']>) {
   return {
@@ -108,7 +115,9 @@ export function AzuosComboboxField({ data, ui, state, actions }: AzuosComboboxFi
   }
 
   return (
-    <Popover open={isOpen} onOpenChange={changeOpen}>
+    /* `modal`: dentro de um diálogo, a lista abre fora dele (portal), e sem isso o diálogo
+       engole a roda do mouse — a lista não rolava. */
+    <Popover open={isOpen} onOpenChange={changeOpen} modal>
       {/* O degrau `lg` da RÉGUA DE MEDIDAS: este campo fica ao lado de um `AzuosTextField` ou
           dentro de um formulário, e precisa nascer na mesma altura e no mesmo raio dos vizinhos.
           As demais classes repetem as do gatilho do `AzuosSelectField` de propósito — os dois são
@@ -152,7 +161,10 @@ export function AzuosComboboxField({ data, ui, state, actions }: AzuosComboboxFi
         <Command filter={accentFreeFilter} className="rounded-surface bg-card">
           <CommandInput value={term} onValueChange={setTerm} placeholder={texts.search} />
           <CommandList>
-            <CommandEmpty>{texts.empty}</CommandEmpty>
+            {/* Lista sem opção nenhuma não é "nada encontrado": a busca não tem culpa. */}
+            <CommandEmpty>
+              {data.options.length === 0 ? NO_OPTIONS_LABEL : texts.empty}
+            </CommandEmpty>
             <CommandGroup>
               {data.options.map((option) => (
                 <OptionRow

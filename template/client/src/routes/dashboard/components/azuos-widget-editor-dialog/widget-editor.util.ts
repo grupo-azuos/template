@@ -1,5 +1,6 @@
 import {
   CARD_WIDGETS,
+  CATEGORY_WIDGETS,
   DATA_SOURCES,
   DAY_WIDGETS,
   DEFAULT_WINDOW,
@@ -28,6 +29,21 @@ type Option = { value: string; label: string };
 
 /** Os gráficos que mostram um número só (sem agrupar). O destaque agrupa: os grupos viram cards. */
 const SINGLE_VALUE: readonly WidgetKind[] = ['radial', 'ringCard'];
+
+/**
+ * Os blocos que mostram ITENS PARA CLICAR: os de categoria, os cards, os de par e os de um dia por
+ * casa. A linha e o acumulado no tempo, o medidor e o card com anel não têm item.
+ */
+const ITEM_KINDS: readonly WidgetKind[] = [
+  ...CATEGORY_WIDGETS,
+  ...CARD_WIDGETS,
+  ...PAIR_WIDGETS,
+  ...DAY_WIDGETS,
+];
+
+export function hasItems(kind: WidgetKind): boolean {
+  return ITEM_KINDS.includes(kind);
+}
 
 export function isPair(kind: WidgetKind): boolean {
   return PAIR_WIDGETS.includes(kind);

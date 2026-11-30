@@ -46,4 +46,20 @@ describe('AzuosStatCardGrid', () => {
 
     expect(container.firstElementChild?.children).toHaveLength(0);
   });
+
+  // triste
+  /* Passou de quatro, a fileira não quebra em várias linhas: vira uma faixa que desliza. */
+  it('turns into a sliding strip, with arrows, above four cards', () => {
+    render(
+      <AzuosStatCardGrid ui={{ ariaLabel: 'Pendências' }}>
+        {['A', 'B', 'C', 'D', 'E'].map((label) => (
+          <span key={label}>{label}</span>
+        ))}
+      </AzuosStatCardGrid>,
+    );
+
+    expect(screen.getByRole('region', { name: 'Pendências' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver anteriores' })).toBeInTheDocument();
+    expect(screen.getByText('E')).toBeInTheDocument();
+  });
 });

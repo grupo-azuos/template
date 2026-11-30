@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -107,5 +107,35 @@ describe('AzuosAttachmentList', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('O arquivo já tinha sido excluído.');
     expect(screen.queryByRole('link', { name: /Abrir/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('AzuosAttachmentList — address resolved on the click', () => {
+  // feliz
+  it('asks the screen for the address of THAT file when it is downloaded', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const onResolveUrl = vi.fn(() => Promise.resolve('https://cdn/contrato-assinado.pdf'));
+    render(<AzuosAttachmentList data={{ attachments: [ATTACHMENT] }} actions={{ onResolveUrl }} />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Baixar contrato.pdf' }));
+
+    expect(onResolveUrl).toHaveBeenCalledWith(ATTACHMENT, 'download');
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    click.mockRestore();
+  });
+
+  // triste
+  it('reports which file could not get its address', async () => {
+    const onResolveError = vi.fn();
+    render(
+      <AzuosAttachmentList
+        data={{ attachments: [ATTACHMENT] }}
+        actions={{ onResolveUrl: () => Promise.reject(new Error('expirou')), onResolveError }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: 'Baixar contrato.pdf' }));
+
+    await waitFor(() => expect(onResolveError).toHaveBeenCalledWith(ATTACHMENT, expect.any(Error)));
   });
 });

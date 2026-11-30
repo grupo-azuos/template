@@ -29,6 +29,15 @@ const tasks: Task[] = [
   task({ id: 3, title: 'Enviar proposta', status: 'done' }),
 ];
 
+/** Os números da barra da lista, como o `useListPaging` os devolve. */
+function paging(layout: 'table' | 'card', total = tasks.length) {
+  return {
+    layout,
+    scroll: { loaded: total, totalItems: total, hasMore: false },
+    pages: { page: 1, pageSize: 12, totalItems: total, totalPages: 1 },
+  } as const;
+}
+
 const idleState = {
   isLoading: false,
   isEmpty: false,
@@ -43,6 +52,8 @@ const meta = {
   args: {
     data: {
       tasks,
+      visibleTasks: tasks,
+      paging: paging('card'),
       total: 3,
       progress: { percentage: 33, done: 1, total: 3 },
       filter: { search: '', status: '' },
@@ -57,6 +68,8 @@ const meta = {
       onStatusChange: fn(),
       onClearFilters: fn(),
       onRetry: fn(),
+      onPageChange: fn(),
+      onLoadMore: fn(),
     },
   },
 } satisfies Meta<typeof AzuosTaskListView>;
@@ -66,6 +79,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** A mesma lista na tabela: a linha abre a tarefa, e a ação da linha é só ícone, presa à direita. */
+export const Table: Story = {
+  args: { data: { ...meta.args.data, paging: paging('table') } },
+};
 
 export const Loading: Story = {
   args: { state: { ...idleState, isLoading: true } },
@@ -85,6 +103,8 @@ export const Empty: Story = {
   args: {
     data: {
       tasks: [],
+      visibleTasks: [],
+      paging: paging('card', 0),
       total: 0,
       progress: { percentage: 0, done: 0, total: 0 },
       filter: { search: '', status: '' },
@@ -98,6 +118,8 @@ export const FilteredOut: Story = {
   args: {
     data: {
       tasks: [],
+      visibleTasks: [],
+      paging: paging('card', 0),
       total: 0,
       progress: { percentage: 0, done: 0, total: 0 },
       filter: { search: 'xyz', status: 'done' },
@@ -121,14 +143,18 @@ export const UpdateFailed: Story = {
   },
 };
 
+const longList = [
+  task({ id: 9, title: 'Tarefa'.repeat(30), description: 'Linha 1\nLinha 2\nLinha 3' }),
+  ...tasks,
+];
+
 /** Caso limite: título enorme sem espaço e mais tarefas do que cabem numa página. */
 export const LongTitleAndTruncated: Story = {
   args: {
     data: {
-      tasks: [
-        task({ id: 9, title: 'Tarefa'.repeat(30), description: 'Linha 1\nLinha 2\nLinha 3' }),
-        ...tasks,
-      ],
+      tasks: longList,
+      visibleTasks: longList,
+      paging: paging('card', longList.length),
       total: 250,
       progress: { percentage: 25, done: 1, total: 4 },
       filter: { search: '', status: '' },

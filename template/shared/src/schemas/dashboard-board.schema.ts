@@ -568,6 +568,29 @@ function statsGroupProblem(
   return 'Os cards agrupam por categoria';
 }
 
+/**
+ * As visões dos blocos de calendário (o `calendar` de calor e a `agenda`) — as mesmas do
+ * calendário da casa (`AzuosEventCalendar`).
+ */
+export const CALENDAR_VIEWS = ['month', 'week', 'day', 'list', 'year'] as const;
+export const calendarViewSchema = z.enum(CALENDAR_VIEWS);
+export type CalendarView = z.infer<typeof calendarViewSchema>;
+
+export const CALENDAR_VIEW_LABELS: Record<CalendarView, string> = {
+  month: 'Mês',
+  week: 'Semana',
+  day: 'Dia',
+  list: 'Lista',
+  year: 'Ano',
+};
+
+/** A visão em que o bloco abre: a escolhida, ou a do tipo (o calor lê melhor no ano). */
+export function widgetCalendarView(widget: Pick<Widget, 'kind' | 'calendarView'>): CalendarView {
+  if (widget.calendarView) return widget.calendarView;
+
+  return widget.kind === 'calendar' ? 'year' : 'month';
+}
+
 /** O clique num item abre a lista da fonte? Ausente é sim — os painéis já salvos também. */
 export function widgetIsClickable(widget: Pick<Widget, 'isClickable'>): boolean {
   return widget.isClickable ?? true;
@@ -588,6 +611,11 @@ export const widgetSchema = z
     period: widgetPeriodSchema.default('all'),
     /** A janela da agenda (até 90 dias). Nula nos outros blocos — e nos painéis já salvos. */
     window: widgetWindowSchema.nullable().default(null),
+    /**
+     * Os blocos de calendário: a visão em que ele abre. Nula é o padrão do tipo (o ano no
+     * calendário de calor, o mês na agenda) — e os painéis já salvos.
+     */
+    calendarView: calendarViewSchema.nullish(),
     /**
      * Clicar num item (barra, fatia, linha, card, dia) abre a lista da fonte com o recorte do
      * bloco e o valor clicado. Ausente é clicável (`widgetIsClickable`).

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { todayIso } from '@template/shared/domain/calendar-date.util';
 import { type Widget } from '@template/shared/schemas/dashboard-board.schema';
 
 import {
@@ -246,5 +247,71 @@ describe('pair chart cells', () => {
   it('has nothing to draw without cells', () => {
     expect(toStacked([])).toEqual({ series: [], categories: [] });
     expect(toSankey([])).toEqual({ nodes: [], links: [] });
+  });
+});
+
+describe('the calendar widget', () => {
+  const today = todayIso();
+
+  function calendarProps(widget: Partial<Widget>) {
+    const props = makeProps({ kind: 'agenda', source: 'activity', groupBy: 'day', ...widget });
+
+    return {
+      ...props,
+      data: {
+        ...props.data,
+        result: widgetResultFixture({
+          total: 5,
+          series: [{ key: today, label: today, value: 5 }],
+        }),
+        holidays: [{ date: today, name: 'Feriado de teste' }],
+      },
+      actions: { ...props.actions, onOpenItem: vi.fn() },
+    };
+  }
+
+  // feliz
+  /* A agenda é o calendário da casa (o do paralegal): o dia com o número, e o clique abre a tela. */
+  it('opens the screen of the day clicked, with the holiday painted on the day', () => {
+    const props = calendarProps({});
+    render(<AzuosBoardWidget {...props} />);
+
+    expect(screen.getAllByText('Feriado de teste').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /5 movimentos/ }));
+
+    expect(props.actions.onOpenItem).toHaveBeenCalledWith(
+      props.data.widget,
+      expect.objectContaining({ key: today }),
+    );
+  });
+
+  // feliz
+  /* O calendário de calor abre no ano (o pico salta aos olhos), salvo outra escolha. */
+  it('opens the heat calendar on the year by default', () => {
+    render(<AzuosBoardWidget {...calendarProps({ kind: 'calendar' })} />);
+
+    expect(screen.getByRole('button', { name: 'Ano' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // feliz
+  it('opens in the view chosen for the widget', () => {
+    render(<AzuosBoardWidget {...calendarProps({ calendarView: 'list' })} />);
+
+    expect(screen.getByRole('button', { name: 'Lista' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // triste
+  it('stays read-only when the widget was set not clickable', () => {
+    render(<AzuosBoardWidget {...calendarProps({ isClickable: false })} />);
+
+    expect(screen.queryByRole('button', { name: /5 movimentos/ })).not.toBeInTheDocument();
+  });
+
+  // triste
+  it('promises no click while the board is being built', () => {
+    const props = calendarProps({});
+    render(<AzuosBoardWidget {...props} actions={{ ...props.actions, onOpenItem: undefined }} />);
+
+    expect(screen.queryByRole('button', { name: /5 movimentos/ })).not.toBeInTheDocument();
   });
 });

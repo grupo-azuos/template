@@ -9,8 +9,11 @@ import {
   Trash2,
 } from 'lucide-react';
 
+import { type MouseEvent } from 'react';
+
 import { type AzuosCardTone, cardToneClasses } from '../../utils/card-tone.util';
 import { cn } from '../../utils/cn.util';
+import { downloadResolvedUrl, openResolvedUrl } from '../../utils/download-file.util';
 import { AzuosActionButton } from '../azuos-action-button/azuos-action-button.component';
 
 /**
@@ -31,6 +34,11 @@ import { AzuosActionButton } from '../azuos-action-button/azuos-action-button.co
  * Arquivo que o navegador não sabe mostrar (Word, Excel) acaba baixado pelo abrir também — isso é
  * do navegador, não daqui. `rel="noopener noreferrer"` porque o endereço assinado não deve viajar
  * como referência.
+ *
+ * ENDEREÇO QUE EXPIRA: com `actions.onResolveUrl`, o endereço é pedido NA HORA DO CLIQUE (o
+ * assinado do armazenamento vale minutos, e o da lista já estaria vencido). Os dois links
+ * continuam links de verdade — `href` com o endereço que veio, ou o da própria tela —, e o clique
+ * comum troca pelo endereço novo. Falhou? `onResolveError` avisa a tela, com o motivo.
  */
 export type AzuosFileLinksProps = {
   data: {
@@ -55,9 +63,17 @@ export type AzuosFileLinksProps = {
   };
   /** `isRemoving`: a lixeira gira enquanto o arquivo é excluído. */
   state?: { isRemoving?: boolean };
-  /** Ausente quando quem está olhando não pode excluir: a lixeira nem aparece. */
-  actions?: { onRemove?: () => void };
+  actions?: {
+    /** Ausente quando quem está olhando não pode excluir: a lixeira nem aparece. */
+    onRemove?: () => void;
+    /** O endereço pedido no clique, para abrir (`view`) ou baixar (`download`). */
+    onResolveUrl?: (purpose: AzuosFilePurpose) => Promise<string>;
+    /** O endereço não veio: a tela mostra o motivo. */
+    onResolveError?: (error: unknown) => void;
+  };
 };
+
+export type AzuosFilePurpose = 'view' | 'download';
 
 type FileKind = { icon: LucideIcon; tone: AzuosCardTone; label: string };
 
@@ -88,15 +104,39 @@ export function AzuosFileLinks({ data, ui, state, actions }: AzuosFileLinksProps
   if (ui?.layout === 'card')
     return <FileCard data={data} ui={ui} state={state} actions={actions} />;
 
-  return <FilePills data={data} ui={ui} className={ui?.className} />;
+  return <FilePills data={data} ui={ui} actions={actions} className={ui?.className} />;
+}
+
+/**
+ * O clique que pede o endereço na hora. O clique com o botão do meio ou com Ctrl (abrir em outra
+ * aba por conta própria) segue o `href` como veio: quem fez isso escolheu o caminho do navegador.
+ */
+function resolvedClick(
+  purpose: AzuosFilePurpose,
+  fileName: string,
+  actions: AzuosFileLinksProps['actions'],
+): ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined {
+  const resolve = actions?.onResolveUrl;
+  if (!resolve) return undefined;
+
+  return (event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const job =
+      purpose === 'view'
+        ? openResolvedUrl(() => resolve('view'))
+        : downloadResolvedUrl(() => resolve('download'), fileName);
+    job.catch((error: unknown) => actions?.onResolveError?.(error));
+  };
 }
 
 /** As duas pílulas: abrir (com o rótulo, que pode ser o nome do arquivo) e baixar. */
 function FilePills({
   data,
   ui,
+  actions,
   className,
-}: Pick<AzuosFileLinksProps, 'data' | 'ui'> & { className?: string }) {
+}: Pick<AzuosFileLinksProps, 'data' | 'ui' | 'actions'> & { className?: string }) {
   const OpenIcon = ui?.openIcon ?? ExternalLink;
 
   return (
@@ -107,6 +147,7 @@ function FilePills({
         rel="noopener noreferrer"
         aria-label={`Abrir ${data.fileName}`}
         title={`Abrir ${data.fileName}`}
+        onClick={resolvedClick('view', data.fileName, actions)}
         className={cn(PILL, 'min-w-0 shrink')}
       >
         <OpenIcon className="text-primary size-4 shrink-0" aria-hidden="true" />
@@ -118,6 +159,7 @@ function FilePills({
         rel="noopener noreferrer"
         aria-label={`Baixar ${data.fileName}`}
         title={`Baixar ${data.fileName}`}
+        onClick={resolvedClick('download', data.fileName, actions)}
         className={PILL}
       >
         <Download className="text-primary size-4 shrink-0" aria-hidden="true" />
@@ -156,7 +198,7 @@ function FileCard({ data, ui, state, actions }: AzuosFileLinksProps) {
         <span className="text-muted-foreground text-xs">{details}</span>
       </span>
       <span className="flex shrink-0 items-center gap-1.5">
-        <FilePills data={data} ui={{ openIcon: ui?.openIcon }} />
+        <FilePills data={data} ui={{ openIcon: ui?.openIcon }} actions={actions} />
         {actions?.onRemove ? (
           <AzuosActionButton
             data={{ label: `Excluir ${data.fileName}` }}

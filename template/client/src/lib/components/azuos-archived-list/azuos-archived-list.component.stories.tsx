@@ -24,7 +24,7 @@ const meta = {
   title: 'Conteúdo e marcadores/AzuosArchivedList',
   component: AzuosArchivedList,
   args: {
-    data: { title: 'Removidos deste alvará', items },
+    data: { title: 'Removidos desta tarefa', items },
     ui: { className: 'w-96' },
     state: { isLoading: false, restoringKey: null, error: null },
     actions: { onOpenChange: fn(), onRestore: fn() },
@@ -38,7 +38,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Empty: Story = {
-  args: { data: { title: 'Removidos deste alvará', items: [] } },
+  args: { data: { title: 'Removidos desta tarefa', items: [] } },
 };
 
 export const Loading: Story = {
@@ -55,11 +55,25 @@ export const Failed: Story = {
   },
 };
 
+/** Caso limite: muitos removidos — a lista rola dentro da caixa, com a contagem em cima. */
+export const ManyItems: Story = {
+  args: {
+    data: {
+      title: 'Removidos desta tarefa',
+      items: Array.from({ length: 40 }, (_, index) => ({
+        ...items[index % 2]!,
+        key: `conversation:${index}`,
+        label: `Comentário removido ${index + 1}`,
+      })),
+    },
+  },
+};
+
 /** Caso limite: nome de arquivo enorme, que tem de cortar sem empurrar o botão. */
 export const LongLabel: Story = {
   args: {
     data: {
-      title: 'Removidos deste alvará',
+      title: 'Removidos desta tarefa',
       items: [
         {
           ...items[0]!,

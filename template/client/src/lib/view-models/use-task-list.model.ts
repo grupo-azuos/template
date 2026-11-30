@@ -11,6 +11,7 @@ import { useState } from 'react';
 
 import { readError } from '../api/http-client';
 import { tasksApi } from '../api/tasks.api';
+import { type ListPagingView, useListPaging } from '../hooks/use-list-paging/use-list-paging';
 import { type BoardDrillModel, useBoardDrillModel } from './use-board-drill.model';
 
 export type TaskListFilter = {
@@ -21,6 +22,10 @@ export type TaskListFilter = {
 export type TaskListModel = {
   data: {
     tasks: Task[];
+    /** O pedaço que vai para a tela: a página dos cards, ou o que a tabela já rolou. */
+    visibleTasks: Task[];
+    /** Tabela ou cards, e os números da barra da lista. */
+    paging: ListPagingView;
     /** Quantas casaram com o filtro — pode ser mais do que as que vieram na página. */
     total: number;
     progress: TaskProgress;
@@ -56,6 +61,10 @@ export type TaskListModel = {
     /** "Limpar recorte": a lista volta aos filtros dela. */
     onClearDrill: () => void;
     onBackToBoard: () => void;
+    /** A página dos cards. */
+    onPageChange: (page: number) => void;
+    /** A tabela chegou ao fim do que está à vista: mostra mais. */
+    onLoadMore: () => void;
   };
 };
 
@@ -104,8 +113,13 @@ export function useTaskListModel(link: { drill?: BoardDrill } = {}): TaskListMod
     },
   });
 
+  const data = buildData({ page: list.data, filter, pendingDelete });
+  /* Os dois modos de lista do grupo: o corte (página dos cards, ou o que a tabela rolou) é feito
+     aqui, sobre a lista que a API já mandou. */
+  const { visible, actions: pagingActions, ...paging } = useListPaging(data.tasks);
+
   return {
-    data: { ...buildData({ page: list.data, filter, pendingDelete }), drillBanner: drill.banner },
+    data: { ...data, visibleTasks: visible, paging, drillBanner: drill.banner },
     state: buildState({ list, toggle, remove, filter, hasDrill: drill.drill !== null }),
     actions: {
       onSearchChange: (search) => setFilter((current) => ({ ...current, search })),
@@ -128,6 +142,8 @@ export function useTaskListModel(link: { drill?: BoardDrill } = {}): TaskListMod
       },
       onClearDrill: drill.onClear,
       onBackToBoard: drill.onBack,
+      onPageChange: pagingActions.onPageChange,
+      onLoadMore: pagingActions.onLoadMore,
     },
   };
 }
@@ -143,7 +159,7 @@ function buildData(input: {
   page: TaskPage;
   filter: TaskListFilter;
   pendingDelete: Task | null;
-}): Omit<TaskListModel['data'], 'drillBanner'> {
+}): Omit<TaskListModel['data'], 'drillBanner' | 'visibleTasks' | 'paging'> {
   const tasks = input.page?.items ?? [];
 
   return {

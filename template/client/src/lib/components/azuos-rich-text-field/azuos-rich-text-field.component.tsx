@@ -73,7 +73,8 @@ export const CHOICE_FILL_CLASS = 'dark:bg-input/30 dark:hover:bg-input/50';
 /** O recusado vence o véu: sem isto, no escuro o vermelho claro some debaixo dele. */
 export const CHOICE_ERROR_CLASS = 'border-transparent bg-destructive-soft';
 
-export type AzuosRichTextFieldType = 'text' | 'email' | 'password' | 'date' | 'month' | 'tel';
+/** Sem data e mês: o seletor nativo do navegador é proibido no grupo (regra `native-select`). */
+export type AzuosRichTextFieldType = 'text' | 'email' | 'password' | 'tel';
 
 export type AzuosRichTextFieldHint = { text: string; tone: 'neutral' | 'calculated' | 'error' };
 

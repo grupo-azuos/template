@@ -10,11 +10,11 @@ import { cn } from '../../utils/cn.util';
  * campos ele descreve, e num formulário de quatro campos ela erra a procura — corrige o que estava
  * certo e reenvia o mesmo erro.
  *
- * `date` entra aqui, e não num componente separado, porque só o `type` do `input` muda — rótulo,
- * erro e acessibilidade são exatamente os mesmos. `month` (`AAAA-MM`) entra pelo mesmo motivo: é o
- * mês de uma declaração de faturamento, e o navegador já traz o seletor de mês e ano.
+ * Data, mês e hora NÃO entram aqui: o `type="date|month|time"` abre o seletor do navegador, que é
+ * proibido no grupo (regra `native-select`). Eles têm os seletores do projeto — `AzuosDateField`,
+ * `AzuosMonthPickerField` e `AzuosTimeField`.
  */
-export type AzuosTextFieldType = 'text' | 'email' | 'password' | 'date' | 'month' | 'tel';
+export type AzuosTextFieldType = 'text' | 'email' | 'password' | 'tel';
 
 export type AzuosTextFieldProps = {
   data: {

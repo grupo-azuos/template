@@ -1,4 +1,7 @@
-import { AzuosFileLinks } from '../azuos-file-links/azuos-file-links.component';
+import {
+  AzuosFileLinks,
+  type AzuosFilePurpose,
+} from '../azuos-file-links/azuos-file-links.component';
 import { AzuosErrorState } from '../azuos-error-state/azuos-error-state.component';
 
 /**
@@ -39,6 +42,13 @@ export type AzuosAttachmentListProps = {
   actions?: {
     /** Ausente quando quem está olhando não pode excluir nada. */
     onRemove?: (attachment: AzuosAttachment) => void;
+    /**
+     * O endereço do arquivo pedido NA HORA DO CLIQUE (o assinado, que expira). Sem ele, os links
+     * usam o `viewUrl` e o `downloadUrl` que vieram na lista.
+     */
+    onResolveUrl?: (attachment: AzuosAttachment, purpose: AzuosFilePurpose) => Promise<string>;
+    /** O endereço não veio: a tela mostra o motivo. */
+    onResolveError?: (attachment: AzuosAttachment, error: unknown) => void;
   };
 };
 
@@ -90,15 +100,22 @@ export function AzuosAttachmentList({ data, ui, state, actions }: AzuosAttachmen
             }}
             ui={{ layout: 'card' }}
             state={{ isRemoving: state?.removingId === attachment.id }}
-            actions={{
-              onRemove:
-                attachment.canRemove && actions?.onRemove
-                  ? () => actions.onRemove?.(attachment)
-                  : undefined,
-            }}
+            actions={fileActionsOf(attachment, actions)}
           />
         </li>
       ))}
     </ul>
   );
+}
+
+/** As ações de uma linha: a lixeira só para quem pode, e o endereço na hora do clique. */
+function fileActionsOf(attachment: AzuosAttachment, actions: AzuosAttachmentListProps['actions']) {
+  const resolve = actions?.onResolveUrl;
+
+  return {
+    onRemove:
+      attachment.canRemove && actions?.onRemove ? () => actions.onRemove?.(attachment) : undefined,
+    onResolveUrl: resolve ? (purpose: AzuosFilePurpose) => resolve(attachment, purpose) : undefined,
+    onResolveError: (error: unknown) => actions?.onResolveError?.(attachment, error),
+  };
 }

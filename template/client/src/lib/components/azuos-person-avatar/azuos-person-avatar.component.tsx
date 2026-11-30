@@ -17,6 +17,11 @@ export type AzuosPersonAvatarProps = {
   avatarUrl?: string | null;
   /** O id da pessoa no diretório: sem `avatarUrl`, o rosto acha a foto por ele. */
   personId?: string | null;
+  /**
+   * O e-mail da pessoa, para o registro que guardou o login e não o id (`createdBy`). Um `name`
+   * que é e-mail também é procurado assim.
+   */
+  email?: string | null;
   ui?: { size?: 'sm' | 'md' | 'lg' | 'xl'; className?: string };
 };
 
@@ -40,12 +45,18 @@ export function initialsOf(name: string): string {
 
 /**
  * REGRA DO GRUPO: onde aparece uma pessoa, aparece a FOTO dela. Sem `avatarUrl`, o rosto procura
- * a foto no diretório de pessoas pelo `personId` — ou pelo `name`, quando o registro só guardou o
- * nome. As iniciais só aparecem quando a pessoa não tem foto mesmo.
+ * a foto no diretório de pessoas pelo `personId`, pelo `email` — ou pelo `name`, quando o registro
+ * só guardou o nome. As iniciais só aparecem quando a pessoa não tem foto mesmo.
  */
-export function AzuosPersonAvatar({ name, avatarUrl, personId, ui }: AzuosPersonAvatarProps) {
+export function AzuosPersonAvatar({
+  name,
+  avatarUrl,
+  personId,
+  email,
+  ui,
+}: AzuosPersonAvatarProps) {
   const size = ui?.size ?? 'sm';
-  const directoryPhoto = usePersonPhoto({ id: personId, name });
+  const directoryPhoto = usePersonPhoto({ id: personId, name, email });
   const photo = avatarUrl || directoryPhoto;
 
   return (
