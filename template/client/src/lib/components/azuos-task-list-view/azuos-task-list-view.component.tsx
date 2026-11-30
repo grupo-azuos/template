@@ -1,31 +1,45 @@
 import {
   TASK_STATUS_LABELS,
-  TASK_STATUSES,
-  type TaskProgress,
-  type TaskStatus,
   taskStatusTone,
 } from '@template/shared/domain/task-status.util';
 import { type Task } from '@template/shared/schemas/task.schema';
-import { Check, ListChecks, Pencil, Plus, RotateCcw, SearchX, Trash2 } from 'lucide-react';
+import {
+  CalendarPlus,
+  Check,
+  CheckCircle2,
+  Circle,
+  Hourglass,
+  ListChecks,
+  Loader,
+  Pencil,
+  PenOff,
+  Plus,
+  RotateCcw,
+  FileQuestionMark,
+  Trash2,
+  UserPen,
+} from 'lucide-react';
 
 import { type ListPagingView } from '../../hooks/use-list-paging/use-list-paging';
 import { formatDateTime } from '../../utils/format-date.util';
-import { Skeleton } from '../ui/skeleton';
 import { AzuosActionButton } from '../azuos-action-button/azuos-action-button.component';
 import {
   AzuosActionMenu,
   type AzuosActionMenuItem,
 } from '../azuos-action-menu/azuos-action-menu.component';
-import { AzuosCollapsibleFilters } from '../azuos-collapsible-filters/azuos-collapsible-filters.component';
-import { AzuosEmptyState } from '../azuos-empty-state/azuos-empty-state.component';
+import { AzuosContentCard } from '../azuos-content-card/azuos-content-card.component';
+import {
+  type AzuosDataViewCard,
+  AzuosDataView,
+} from '../azuos-data-view/azuos-data-view.component';
 import { AzuosErrorState } from '../azuos-error-state/azuos-error-state.component';
 import { AzuosFilterField } from '../azuos-filter-field/azuos-filter-field.component';
-import { AzuosInfiniteScrollFooter } from '../azuos-infinite-scroll-footer/azuos-infinite-scroll-footer.component';
-import { AzuosListToolbar } from '../azuos-list-toolbar/azuos-list-toolbar.component';
-import { AzuosPageHeader } from '../azuos-page-header/azuos-page-header.component';
+import { type AzuosIndicatorChip } from '../azuos-indicator-chips/azuos-indicator-chips.component';
 import { AzuosPersonAvatar } from '../azuos-person-avatar/azuos-person-avatar.component';
-import { AzuosProgressBar } from '../azuos-progress-bar/azuos-progress-bar.component';
-import { AzuosContentCard } from '../azuos-content-card/azuos-content-card.component';
+import {
+  AzuosPersonPickerField,
+  type AzuosPersonPickerPerson,
+} from '../azuos-person-picker-field/azuos-person-picker-field.component';
 import { AzuosSelectField } from '../azuos-select-field/azuos-select-field.component';
 import { AzuosStatusBadge } from '../azuos-status-badge/azuos-status-badge.component';
 import {
@@ -39,41 +53,54 @@ import {
   AzuosTableRow,
   AzuosTableText,
 } from '../azuos-table/azuos-table.component';
-import { AzuosTextField } from '../azuos-text-field/azuos-text-field.component';
 
 /**
- * A TELA DE TAREFAS — a feature de exemplo do template, e o molde de toda tela de lista.
+ * A TELA DE TAREFAS — a feature de exemplo do template, e o MOLDE DE TODA TELA DE DADOS
+ * (skill `ui-standards`, "Tela de dados"). Ela só escolhe o que é de Tarefas e entrega ao
+ * `AzuosDataView`, que monta a tela inteira na ordem do grupo:
  *
- * Função pura de props: nenhum hook de dado aqui (CONTRIBUTING §3). A ordem de retorno é a
- * mesma em toda tela, e é o early return da seção 2 aplicado ao JSX:
+ *   - os QUATRO CARDS PRINCIPAIS: A fazer, Em andamento, Concluídas e Paradas há 30 dias;
+ *   - os OUTROS INDICADORES: Novas na semana, Sem descrição, Nunca alteradas e Alteradas por outra
+ *     pessoa;
+ *   - o FILTRO EM DESTAQUE: Criada por (a pessoa, com a foto);
+ *   - os FILTROS DO PAINEL: Alterada por, Criada em e Alterada em;
+ *   - a lista em CARDS (por padrão, paginados) ou em LINHAS (rolagem infinita), e o card e a linha
+ *     inteiros abrem a tarefa. A ação da linha é SÓ ÍCONE: o concluir como botão-ícone com o nome no
+ *     balão, e o resto no menu de três pontinhos.
  *
- *   1. carregando → esqueleto (nunca "nenhum registro" enquanto carrega)
- *   2. erro → o motivo, em vermelho, com "tentar de novo"
- *   3. vazio de verdade → o próximo passo é cadastrar
- *   4. filtro escondeu tudo → o próximo passo é limpar o filtro
- *   5. a lista, nos DOIS MODOS do grupo (design-governance §8): grade de cards paginada ou tabela
- *      que rola, alternadas pelo `AzuosTableViewToggle` na barra da lista (`AzuosListToolbar`).
- *
- * O molde de tela: cabeçalho → filtros (`AzuosCollapsibleFilters`) → resumo (o progresso) →
- * barra da lista → conteúdo → páginas no pé dos cards. A ação da linha da tabela é SÓ ÍCONE: o
- * concluir como botão-ícone com o nome no balão, e o resto no menu de três pontinhos.
+ * Tudo sai do que a tarefa já tem (`task-data-view.util.ts`). Função pura de props: nenhum hook de
+ * dado aqui (CONTRIBUTING §3) — o estado vem do `useTaskListModel`, que usa o `useDataView`.
  */
 export type AzuosTaskListViewProps = {
   data: {
+    /** Todas as que vieram da API — para o aviso de lista cortada. */
     tasks: Task[];
     /** O pedaço da lista que vai para a tela (a página dos cards, ou o que a tabela já rolou). */
     visibleTasks: Task[];
     /** O formato e os números da barra da lista (`useListPaging`). */
     paging: ListPagingView;
     total: number;
-    progress: TaskProgress;
-    filter: { search: string; status: TaskStatus | '' };
+    /** O que a barra, o painel, os cards e os indicadores estão mostrando (`useDataView`). */
+    view: {
+      search: string;
+      featuredValue: string;
+      panelValues: Record<string, string>;
+      panelActiveCount: number;
+      cardKey: string | null;
+      cardCounts: Record<string, number>;
+      indicatorKeys: string[];
+      indicatorCounts: Record<string, number>;
+    };
+    /** Quem criou e quem alterou alguma tarefa — as pessoas dos filtros. */
+    authors: string[];
+    editors: string[];
   };
   state: {
     isLoading: boolean;
     isRefetching?: boolean;
     isEmpty: boolean;
     isFilteredOut: boolean;
+    hasFilter: boolean;
     isTruncated?: boolean;
     error: string | null;
     updatingTaskId?: number | null;
@@ -87,7 +114,11 @@ export type AzuosTaskListViewProps = {
     onToggleDone: (task: Task) => void;
     onAskDelete: (task: Task) => void;
     onSearchChange: (search: string) => void;
-    onStatusChange: (status: TaskStatus | '') => void;
+    onFeaturedChange: (value: string) => void;
+    onPanelFilterChange: (key: string, value: string) => void;
+    onClearPanel: () => void;
+    onCardToggle: (key: string) => void;
+    onIndicatorToggle: (key: string) => void;
     onClearFilters: () => void;
     onRetry: () => void;
     onPageChange: (page: number) => void;
@@ -95,181 +126,150 @@ export type AzuosTaskListViewProps = {
   };
 };
 
-const STATUS_FILTER_OPTIONS = [
-  { value: '', label: 'Todas as situações' },
-  ...TASK_STATUSES.map((status) => ({ value: status, label: TASK_STATUS_LABELS[status] })),
+/** Os quatro cards principais: o rótulo, o ícone e o tom de cada chave do `task-data-view`. */
+const CARDS: Omit<AzuosDataViewCard, 'value'>[] = [
+  { key: 'todo', label: 'A fazer', icon: Circle, tone: 'slate' },
+  { key: 'doing', label: 'Em andamento', icon: Loader, tone: 'blue' },
+  { key: 'done', label: 'Concluídas', icon: CheckCircle2, tone: 'green' },
+  { key: 'stale', label: 'Paradas há 30 dias', icon: Hourglass, tone: 'red' },
 ];
+
+const INDICATORS: Omit<AzuosIndicatorChip, 'count'>[] = [
+  { key: 'new', label: 'Novas na semana', icon: CalendarPlus, tone: 'blue' },
+  { key: 'no-description', label: 'Sem descrição', icon: FileQuestionMark, tone: 'yellow' },
+  { key: 'never-edited', label: 'Nunca alteradas', icon: PenOff, tone: 'slate' },
+  { key: 'edited-by-other', label: 'Alteradas por outra pessoa', icon: UserPen, tone: 'plum' },
+];
+
+/* Os períodos dos filtros de data — as chaves são as do `task-data-view.util.ts`. */
+const PERIOD_OPTIONS = [
+  { value: '', label: 'Qualquer data' },
+  { value: 'today', label: 'Hoje' },
+  { value: '7d', label: 'Últimos 7 dias' },
+  { value: '30d', label: 'Últimos 30 dias' },
+  { value: 'older', label: 'Há mais de 30 dias' },
+];
+
+const ALL_PEOPLE = [{ value: '', label: 'Todas as pessoas' }];
+
+/** As pessoas do filtro: quem aparece nas tarefas, pelo login gravado (o rosto acha a foto). */
+function peopleOf(logins: string[]): AzuosPersonPickerPerson[] {
+  return logins.map((login) => ({ id: login, name: login, photo: null }));
+}
 
 export function AzuosTaskListView({ data, state, actions }: AzuosTaskListViewProps) {
   const canEdit = state.canEdit ?? true;
+  const newTask = canEdit ? (
+    <AzuosActionButton
+      data={{ label: 'Nova tarefa' }}
+      ui={{ icon: Plus }}
+      actions={{ onClick: actions.onCreate }}
+    />
+  ) : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pb-10 sm:px-6">
-      <AzuosPageHeader
-        data={{ title: 'Tarefas', description: 'O que precisa ser feito, e em que pé está.' }}
-      >
-        {canEdit ? (
-          <AzuosActionButton
-            data={{ label: 'Nova tarefa' }}
-            ui={{ icon: Plus }}
-            actions={{ onClick: actions.onCreate }}
-          />
-        ) : null}
-      </AzuosPageHeader>
-
-      <FilterBar data={data} actions={actions} />
-
-      {state.updateError ? (
-        <AzuosErrorState data={{ message: state.updateError }} ui={{ variant: 'inline' }} />
-      ) : null}
-
-      <TaskListBody data={data} state={state} actions={actions} />
-    </div>
-  );
-}
-
-/** O cartão de filtros do grupo: a busca e a situação à vista, e o "Limpar filtros" na linha. */
-function FilterBar({
-  data,
-  actions,
-}: Pick<AzuosTaskListViewProps, 'data'> & { actions: AzuosTaskListViewProps['actions'] }) {
-  return (
-    <AzuosCollapsibleFilters
+    <AzuosDataView
       data={{
-        label: 'Filtros das tarefas',
-        activeCount: 0,
-        primary: (
-          <>
-            <AzuosTextField
-              data={{
-                label: 'Buscar',
-                name: 'search',
-                value: data.filter.search,
-                placeholder: 'Título ou descrição',
-              }}
-              actions={{ onChange: actions.onSearchChange }}
-            />
-            <AzuosFilterField data={{ label: 'Situação' }}>
-              <AzuosSelectField
-                data={{ value: data.filter.status, options: STATUS_FILTER_OPTIONS }}
-                ui={{
-                  ariaLabel: 'Situação',
-                  placeholder: 'Todas as situações',
-                  className: 'w-full',
-                }}
-                actions={{ onChange: (value) => actions.onStatusChange(value as TaskStatus | '') }}
-              />
-            </AzuosFilterField>
-          </>
-        ),
+        title: 'Tarefas',
+        description: 'O que precisa ser feito, e em que pé está.',
+        noun: ['tarefa', 'tarefas'],
+        gender: 'feminine',
+        cards: CARDS.map((card) => ({ ...card, value: data.view.cardCounts[card.key] ?? 0 })),
+        selectedCardKey: data.view.cardKey,
+        indicators: INDICATORS.map((item) => ({
+          ...item,
+          count: data.view.indicatorCounts[item.key] ?? 0,
+        })),
+        selectedIndicatorKeys: data.view.indicatorKeys,
+        search: { value: data.view.search, placeholder: 'Título, descrição, situação ou pessoa' },
+        panelActiveCount: data.view.panelActiveCount,
+        paging: data.paging,
+        empty: {
+          title: 'Nenhuma tarefa ainda',
+          description: 'Cadastre a primeira para começar a acompanhar o trabalho.',
+        },
       }}
-      state={{ hasFilter: data.filter.search.trim() !== '' || data.filter.status !== '' }}
-      actions={{ onClear: actions.onClearFilters }}
+      ui={{
+        headerActions: newTask,
+        emptyAction: newTask,
+        emptyIcon: ListChecks,
+        featuredFilter: <AuthorFilter data={data} actions={actions} />,
+        panelFilters: <PanelFilters data={data} actions={actions} />,
+        notice: <TaskListNotice data={data} state={state} />,
+        renderCards: () =>
+          data.visibleTasks.map((task) => (
+            <TaskItem key={task.id} data={{ task }} state={state} actions={actions} />
+          )),
+        renderTable: () => <TaskTable data={data} state={state} actions={actions} />,
+      }}
+      state={state}
+      actions={{ ...actions, onClearAll: actions.onClearFilters }}
     />
   );
 }
 
-function TaskListBody({ data, state, actions }: AzuosTaskListViewProps) {
-  if (state.isLoading) return <TaskListSkeleton />;
+type FilterProps = Pick<AzuosTaskListViewProps, 'data' | 'actions'>;
 
-  if (state.error) {
-    return (
-      <AzuosErrorState
-        data={{ title: 'A lista de tarefas não carregou', message: state.error }}
-        state={{ isRetrying: state.isRefetching }}
-        actions={{ onRetry: actions.onRetry }}
-      />
-    );
-  }
-
-  if (state.isEmpty) {
-    return (
-      <AzuosEmptyState
-        data={{
-          title: 'Nenhuma tarefa ainda',
-          description: 'Cadastre a primeira para começar a acompanhar o trabalho.',
-        }}
-        ui={{ icon: ListChecks }}
-      >
-        <AzuosActionButton
-          data={{ label: 'Nova tarefa' }}
-          ui={{ icon: Plus }}
-          actions={{ onClick: actions.onCreate }}
-        />
-      </AzuosEmptyState>
-    );
-  }
-
-  if (state.isFilteredOut) {
-    return (
-      <AzuosEmptyState
-        data={{
-          title: 'Nenhuma tarefa encontrada',
-          description: 'Nada combina com a busca ou a situação escolhida.',
-        }}
-        ui={{ icon: SearchX }}
-      >
-        <AzuosActionButton
-          data={{ label: 'Limpar filtros' }}
-          ui={{ variant: 'secondary' }}
-          actions={{ onClick: actions.onClearFilters }}
-        />
-      </AzuosEmptyState>
-    );
-  }
-
+/** O filtro em destaque, à vista na barra: quem criou (a pessoa, com a foto). */
+function AuthorFilter({ data, actions }: FilterProps) {
   return (
-    <section className="flex flex-col gap-3" aria-label="Lista de tarefas">
-      <AzuosProgressBar data={data.progress} ui={{ itemLabel: 'tarefas', className: 'w-56' }} />
-
-      {state.isTruncated ? (
-        <p className="text-warning-ink text-xs">
-          Mostrando só as primeiras {data.tasks.length} de {data.total}. Use a busca para achar as
-          outras.
-        </p>
-      ) : null}
-
-      <AzuosListToolbar
-        data={{ ...data.paging, noun: ['tarefa', 'tarefas'], gender: 'feminine' }}
-        actions={{ onPageChange: actions.onPageChange }}
+    <AzuosFilterField data={{ label: 'Criada por' }}>
+      <AzuosPersonPickerField
+        data={{ value: data.view.featuredValue, people: peopleOf(data.authors), leading: ALL_PEOPLE }}
+        ui={{ ariaLabel: 'Criada por', placeholder: 'Todas as pessoas' }}
+        actions={{ onChange: actions.onFeaturedChange }}
       />
-
-      <TaskListContent data={data} state={state} actions={actions} />
-
-      {/* CARD PAGINA, TABELA ROLA: no pé dos cards as páginas de novo; no da tabela, o rodapé
-          que pede mais ao chegar no fim. */}
-      {data.paging.layout === 'table' ? (
-        <AzuosInfiniteScrollFooter
-          data={data.paging.scroll}
-          ui={{ itemNoun: { singular: 'tarefa', plural: 'tarefas' } }}
-          state={{ isLoading: false, hasMore: data.paging.scroll.hasMore }}
-          actions={{ onLoadMore: actions.onLoadMore }}
-        />
-      ) : (
-        <AzuosListToolbar
-          data={{ ...data.paging, noun: ['tarefa', 'tarefas'], gender: 'feminine' }}
-          ui={{ position: 'bottom' }}
-          actions={{ onPageChange: actions.onPageChange }}
-        />
-      )}
-    </section>
+    </AzuosFilterField>
   );
 }
 
-/** O conteúdo no formato da vez: a tabela que rola ou a grade de cards da página. */
-function TaskListContent({ data, state, actions }: AzuosTaskListViewProps) {
-  if (data.paging.layout === 'table') {
-    return <TaskTable data={data} state={state} actions={actions} />;
-  }
+/** O resto, no painel "Todos os filtros": quem alterou e as duas datas. */
+function PanelFilters({ data, actions }: FilterProps) {
+  const panel = data.view.panelValues;
 
-  /* A grade padrão do grupo (`card-grid`): de 1 a 4 por linha pelo espaço da lista, e todos os
-     cards do mesmo tamanho — a grade estica os itens e o card ocupa o `<li>` inteiro. */
   return (
-    <ul className="card-grid">
-      {data.visibleTasks.map((task) => (
-        <TaskItem key={task.id} data={{ task }} state={state} actions={actions} />
-      ))}
-    </ul>
+    <>
+      <AzuosFilterField data={{ label: 'Alterada por' }}>
+        <AzuosPersonPickerField
+          data={{ value: panel.updatedBy ?? '', people: peopleOf(data.editors), leading: ALL_PEOPLE }}
+          ui={{ ariaLabel: 'Alterada por', placeholder: 'Todas as pessoas' }}
+          actions={{ onChange: (value) => actions.onPanelFilterChange('updatedBy', value) }}
+        />
+      </AzuosFilterField>
+      <AzuosFilterField data={{ label: 'Criada em' }}>
+        <AzuosSelectField
+          data={{ value: panel.createdIn ?? '', options: PERIOD_OPTIONS }}
+          ui={{ ariaLabel: 'Criada em', placeholder: 'Qualquer data', className: 'w-full' }}
+          actions={{ onChange: (value) => actions.onPanelFilterChange('createdIn', value) }}
+        />
+      </AzuosFilterField>
+      <AzuosFilterField data={{ label: 'Alterada em' }}>
+        <AzuosSelectField
+          data={{ value: panel.updatedIn ?? '', options: PERIOD_OPTIONS }}
+          ui={{ ariaLabel: 'Alterada em', placeholder: 'Qualquer data', className: 'w-full' }}
+          actions={{ onChange: (value) => actions.onPanelFilterChange('updatedIn', value) }}
+        />
+      </AzuosFilterField>
+    </>
+  );
+}
+
+/** Entre a barra e a lista: a falha de concluir/reabrir e o aviso de lista cortada. */
+function TaskListNotice({ data, state }: Pick<AzuosTaskListViewProps, 'data' | 'state'>) {
+  if (!state.updateError && !state.isTruncated) return null;
+
+  return (
+    <>
+      {state.updateError ? (
+        <AzuosErrorState data={{ message: state.updateError }} ui={{ variant: 'inline' }} />
+      ) : null}
+      {state.isTruncated ? (
+        <p className="text-warning-ink text-xs">
+          Mostrando só as primeiras {data.tasks.length} de {data.total}: a busca e os filtros valem
+          sobre elas.
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -471,21 +471,5 @@ function TaskItem({
         }}
       />
     </li>
-  );
-}
-
-/** O esqueleto tem a FORMA da lista: sem isso, a tela pula quando o conteúdo chega. */
-function TaskListSkeleton() {
-  return (
-    <div className="card-grid" aria-busy="true" aria-label="Carregando tarefas">
-      {Array.from({ length: 6 }, (_, index) => (
-        <div key={index} className="bg-card shadow-card rounded-surface flex flex-col gap-3 p-4">
-          <Skeleton className="h-3 w-1/4" />
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-3 w-full" />
-          <Skeleton className="mt-4 h-6 w-1/2" />
-        </div>
-      ))}
-    </div>
   );
 }

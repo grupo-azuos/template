@@ -61,11 +61,13 @@ describe('useTaskListModel', () => {
   });
 
   // feliz
-  it('loads the tasks and computes the progress', async () => {
+  it('loads the tasks and counts the main cards and the indicators', async () => {
     const { result } = await renderModel();
 
     expect(result.current.data.tasks).toHaveLength(2);
-    expect(result.current.data.progress).toEqual({ percentage: 50, done: 1, total: 2 });
+    expect(result.current.data.view.cardCounts).toMatchObject({ todo: 1, doing: 0, done: 1 });
+    expect(result.current.data.view.indicatorCounts['no-description']).toBe(2);
+    expect(result.current.data.authors).toEqual(['ana@empresa.com.br']);
   });
 
   // feliz
@@ -93,18 +95,27 @@ describe('useTaskListModel', () => {
     expect(result.current.data.paging.pages.totalPages).toBe(1);
   });
 
-  it('sends the filter to the API, trimmed', async () => {
-    const { result } = await renderModel();
-
-    act(() => result.current.actions.onSearchChange('  contrato  '));
-    act(() => result.current.actions.onStatusChange('done'));
-
-    await waitFor(() =>
-      expect(vi.mocked(tasksApi.list).mock.calls.at(-1)?.[0]).toMatchObject({
-        search: 'contrato',
-        status: 'done',
-      }),
+  /* A busca avançada e os filtros valem na tela, sobre a lista que já veio: nada de nova consulta. */
+  it('filters on the screen with the search, the card and the indicators', async () => {
+    vi.mocked(tasksApi.list).mockResolvedValue(
+      page([
+        task({ id: 1, title: 'Revisar contrato', description: 'Cláusula de multa' }),
+        task({ id: 2, title: 'Revisar proposta', status: 'done' }),
+        task({ id: 3, title: 'Ligar para o cliente' }),
+      ]),
     );
+    const { result } = await renderModel();
+    const callsBefore = vi.mocked(tasksApi.list).mock.calls.length;
+
+    act(() => result.current.actions.onSearchChange('revisar'));
+    expect(result.current.data.filteredTasks.map((row) => row.id)).toEqual([1, 2]);
+
+    act(() => result.current.actions.onCardToggle('todo'));
+    expect(result.current.data.filteredTasks.map((row) => row.id)).toEqual([1]);
+
+    act(() => result.current.actions.onIndicatorToggle('no-description'));
+    expect(result.current.data.filteredTasks).toEqual([]);
+    expect(vi.mocked(tasksApi.list).mock.calls.length).toBe(callsBefore);
   });
 
   it('toggles a task between done and todo', async () => {
@@ -147,9 +158,9 @@ describe('useTaskListModel', () => {
     expect(result.current.state.isEmpty).toBe(true);
     expect(result.current.state.isFilteredOut).toBe(false);
 
-    act(() => result.current.actions.onStatusChange('done'));
+    act(() => result.current.actions.onCardToggle('done'));
 
-    await waitFor(() => expect(result.current.state.isFilteredOut).toBe(true));
+    expect(result.current.state.isFilteredOut).toBe(true);
     expect(result.current.state.isEmpty).toBe(false);
   });
 
@@ -189,17 +200,12 @@ describe('useTaskListModel', () => {
     const { result } = await renderModel();
 
     act(() => result.current.actions.onSearchChange('cliente'));
-    act(() => result.current.actions.onStatusChange('done'));
-    await waitFor(() =>
-      expect(vi.mocked(tasksApi.list).mock.calls.at(-1)?.[0]).toMatchObject({ search: 'cliente' }),
-    );
+    act(() => result.current.actions.onCardToggle('done'));
+    expect(result.current.state.hasFilter).toBe(true);
 
     act(() => result.current.actions.onClearFilters());
-    await waitFor(() =>
-      expect(vi.mocked(tasksApi.list).mock.calls.at(-1)?.[0]).not.toMatchObject({
-        search: 'cliente',
-      }),
-    );
+    expect(result.current.state.hasFilter).toBe(false);
+    expect(result.current.data.filteredTasks).toHaveLength(2);
 
     const callsBefore = vi.mocked(tasksApi.list).mock.calls.length;
     act(() => result.current.actions.onRetry());

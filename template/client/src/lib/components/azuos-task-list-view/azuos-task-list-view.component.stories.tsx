@@ -42,8 +42,23 @@ const idleState = {
   isLoading: false,
   isEmpty: false,
   isFilteredOut: false,
+  hasFilter: false,
   error: null,
 };
+
+/** O que a barra, o painel, os cards e os indicadores mostram, como o `useDataView` devolve. */
+const idleView = {
+  search: '',
+  featuredValue: '',
+  panelValues: { updatedBy: '', createdIn: '', updatedIn: '' },
+  panelActiveCount: 0,
+  cardKey: null,
+  cardCounts: { todo: 1, doing: 1, done: 1, stale: 0 },
+  indicatorKeys: [],
+  indicatorCounts: { new: 3, 'no-description': 2, 'never-edited': 3, 'edited-by-other': 0 },
+};
+
+const people = { authors: ['ana@empresa.com.br'], editors: [] };
 
 const meta = {
   title: 'Listas e tabelas/AzuosTaskListView',
@@ -55,8 +70,8 @@ const meta = {
       visibleTasks: tasks,
       paging: paging('card'),
       total: 3,
-      progress: { percentage: 33, done: 1, total: 3 },
-      filter: { search: '', status: '' },
+      view: idleView,
+      ...people,
     },
     state: idleState,
     actions: {
@@ -65,7 +80,11 @@ const meta = {
       onToggleDone: fn(),
       onAskDelete: fn(),
       onSearchChange: fn(),
-      onStatusChange: fn(),
+      onFeaturedChange: fn(),
+      onPanelFilterChange: fn(),
+      onClearPanel: fn(),
+      onCardToggle: fn(),
+      onIndicatorToggle: fn(),
       onClearFilters: fn(),
       onRetry: fn(),
       onPageChange: fn(),
@@ -106,8 +125,8 @@ export const Empty: Story = {
       visibleTasks: [],
       paging: paging('card', 0),
       total: 0,
-      progress: { percentage: 0, done: 0, total: 0 },
-      filter: { search: '', status: '' },
+      view: { ...idleView, cardCounts: { todo: 0, doing: 0, done: 0, stale: 0 } },
+      ...people,
     },
     state: { ...idleState, isEmpty: true },
   },
@@ -121,10 +140,21 @@ export const FilteredOut: Story = {
       visibleTasks: [],
       paging: paging('card', 0),
       total: 0,
-      progress: { percentage: 0, done: 0, total: 0 },
-      filter: { search: 'xyz', status: 'done' },
+      view: { ...idleView, search: 'xyz', cardKey: 'done', panelActiveCount: 1 },
+      ...people,
     },
-    state: { ...idleState, isFilteredOut: true },
+    state: { ...idleState, isFilteredOut: true, hasFilter: true },
+  },
+};
+
+/** Um card principal escolhido e um indicador marcado: os dois valem junto com a busca. */
+export const Filtered: Story = {
+  args: {
+    data: {
+      ...meta.args.data,
+      view: { ...idleView, cardKey: 'doing', indicatorKeys: ['never-edited'], panelActiveCount: 2 },
+    },
+    state: { ...idleState, hasFilter: true },
   },
 };
 
@@ -156,8 +186,8 @@ export const LongTitleAndTruncated: Story = {
       visibleTasks: longList,
       paging: paging('card', longList.length),
       total: 250,
-      progress: { percentage: 25, done: 1, total: 4 },
-      filter: { search: '', status: '' },
+      view: idleView,
+      ...people,
     },
     state: { ...idleState, isTruncated: true },
   },
