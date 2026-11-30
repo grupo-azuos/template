@@ -78,9 +78,12 @@ describe('Notifications API (e2e)', () => {
       .send({ settings: [{ topic: 'system.release', isEnabled: true, severity: 'urgent' }] })
       .expect(200);
 
-    expect(saved.body.items).toEqual([
-      { topic: 'system.release', isEnabled: true, severity: 'urgent' },
-    ]);
+    /* Volta o catálogo inteiro: o assunto mudado com o nível novo, os outros com o padrão. */
+    expect(saved.body.items).toContainEqual({
+      topic: 'system.release',
+      isEnabled: true,
+      severity: 'urgent',
+    });
   });
 
   // triste

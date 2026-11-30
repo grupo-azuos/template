@@ -146,7 +146,10 @@ describe('NotificationsService — what the system notifies', () => {
   it('shows the administrator the subjects with defaults and saves the choice', async () => {
     const service = makeService();
 
+    /* Os assuntos são o catálogo do sistema, na ordem dele, cada um com o nível padrão. */
     await expect(service.settings(admin)).resolves.toEqual([
+      { topic: 'task.created', isEnabled: true, severity: 'normal' },
+      { topic: 'task.completed', isEnabled: true, severity: 'normal' },
       { topic: 'system.release', isEnabled: true, severity: 'info' },
     ]);
     await service.saveSettings(admin, {
