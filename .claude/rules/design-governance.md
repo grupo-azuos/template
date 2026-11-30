@@ -123,6 +123,12 @@ código (hook do Claude e CI); o resto está aqui e no Storybook.
 
 ## 8. Listas e tabelas
 
+- **Toda tela que lista registros é a TELA DE DADOS** (`<AzuosDataView>`, skill `ui-standards`,
+  "Tela de dados"): cards principais que filtram → outros indicadores (`<AzuosIndicatorChips>`) →
+  barra com busca avançada, um filtro em destaque e o botão "Filtros" (painel "Todos os filtros",
+  `<AzuosFilterPanel>`) → Lista/Cards. Não se monta tela de lista de outro jeito.
+- **Cards por padrão**: a lista abre em cards; quem prefere a tabela liga no
+  `<AzuosTableViewToggle>`, e a escolha vale para o sistema inteiro.
 - Grade de cards (`card-grid`): sempre paginada com `<AzuosPaginationBar>`.
 - Tabela (`<AzuosTable>`): rola sem fim, virtualizada, com esqueletos da altura real da linha.
   Cabeçalho em frase, cinza, sem faixa de fundo.
@@ -156,6 +162,10 @@ código (hook do Claude e CI); o resto está aqui e no Storybook.
 - Toda tela segue um molde, nesta ordem: cabeçalho (título + ação principal) → resumo (cards de
   número) → barra de ferramentas (busca → filtros → ordenar → modo de ver) → conteúdo →
   paginação.
+- Na tela de dados o molde é fixo: cabeçalho → cards principais (normalmente 4) → outros
+  indicadores → barra de filtros (busca avançada + filtro em destaque + "Filtros") → barra da lista
+  (Lista/Cards e contagem) → cards paginados ou lista com rolagem infinita. O molde é a tela de
+  Tarefas; o passo a passo para montar uma nova está na skill `ui-standards`.
 - Espaço entre blocos `gap-6`; dentro de card `p-4`/`p-5`; grade de cards `gap-3`/`gap-4`.
 
 ## 12. Componentes, testes e documentação

@@ -7,10 +7,10 @@ import { useTableView } from '../use-table-view/use-table-view';
  * COMO UMA LISTA É MOSTRADA — e o pedaço dela que vai para a tela (os dois modos do grupo,
  * design-governance §8).
  *
- * A largura decide o formato: no computador a lista é TABELA e cresce ao rolar; abaixo de `xl` ela
- * vira GRADE DE CARDS e anda por página — o mesmo ponto em que o `AzuosTableViewToggle` some, para
- * o botão nunca dizer "tabela" onde só há cards. No computador, quem prefere cards liga o
- * `AzuosTableViewToggle` (a preferência é do sistema inteiro, `use-table-view`).
+ * CARDS POR PADRÃO: a grade de cards anda por página. No computador, quem prefere a lista liga o
+ * `AzuosTableViewToggle` (a preferência é do sistema inteiro, `use-table-view`) e a TABELA cresce ao
+ * rolar. Abaixo de `xl` é sempre cards — o mesmo ponto em que o `AzuosTableViewToggle` some, para
+ * o botão nunca dizer "tabela" onde só há cards.
  *
  * O corte é feito AQUI, e não no servidor: é para a lista que a tela já recebe inteira (até a
  * página máxima da API, `MAX_PAGE_SIZE`). Desenhar centenas de linhas de uma vez é o que deixa a

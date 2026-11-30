@@ -58,13 +58,14 @@ describe('useTableView', () => {
   });
 
   // triste
-  it('starts automatic on the server, where nothing is saved', () => {
+  /* Cards por padrão: sem nada salvo (o servidor, a primeira visita), a tela abre em cards. */
+  it('starts on cards on the server, where nothing is saved', () => {
     function Probe() {
       const { view } = useTableView();
 
       return <output>{view}</output>;
     }
 
-    expect(renderToString(<Probe />)).toContain('auto');
+    expect(renderToString(<Probe />)).toContain('cards');
   });
 });

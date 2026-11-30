@@ -1,9 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  calculateTaskProgress,
-  type TaskProgress,
-  type TaskStatus,
-} from '@template/shared/domain/task-status.util';
 import { type BoardDrill } from '@template/shared/schemas/board-drill.schema';
 import { MAX_PAGE_SIZE } from '@template/shared/schemas/pagination.schema';
 import { type Task } from '@template/shared/schemas/task.schema';
@@ -11,25 +6,30 @@ import { useState } from 'react';
 
 import { readError } from '../api/http-client';
 import { tasksApi } from '../api/tasks.api';
-import { type ListPagingView, useListPaging } from '../hooks/use-list-paging/use-list-paging';
+import { type DataViewModel, useDataView } from '../hooks/use-data-view/use-data-view';
+import { type ListPagingView } from '../hooks/use-list-paging/use-list-paging';
 import { type BoardDrillModel, useBoardDrillModel } from './use-board-drill.model';
+import { distinctPeople, taskDataViewConfig } from './task-data-view.util';
 
-export type TaskListFilter = {
-  search: string;
-  status: TaskStatus | '';
-};
+/** O que a barra, o painel, os cards e os indicadores estão mostrando (o `useDataView`). */
+export type TaskListView = Omit<DataViewModel<Task>['data'], 'rows' | 'visibleRows' | 'paging'>;
 
 export type TaskListModel = {
   data: {
+    /** Todas as que vieram da API (o recorte do Painel já aplicado no servidor). */
     tasks: Task[];
+    /** As que passaram na busca, nos filtros, no card e nos indicadores. */
+    filteredTasks: Task[];
     /** O pedaço que vai para a tela: a página dos cards, ou o que a tabela já rolou. */
     visibleTasks: Task[];
-    /** Tabela ou cards, e os números da barra da lista. */
+    /** Cards ou lista, e os números da barra da lista. */
     paging: ListPagingView;
-    /** Quantas casaram com o filtro — pode ser mais do que as que vieram na página. */
+    /** Quantas existem no servidor — pode ser mais do que as que vieram. */
     total: number;
-    progress: TaskProgress;
-    filter: TaskListFilter;
+    view: TaskListView;
+    /** Quem criou e quem alterou alguma tarefa: as pessoas dos filtros. */
+    authors: string[];
+    editors: string[];
     /** A tarefa que está sendo confirmada para exclusão. */
     pendingDelete: Task | null;
     /** A faixa do recorte do Painel, quando a lista veio de um clique num bloco. */
@@ -40,8 +40,10 @@ export type TaskListModel = {
     isRefetching: boolean;
     /** Não existe tarefa nenhuma: o próximo passo é cadastrar. */
     isEmpty: boolean;
-    /** Existem tarefas, mas o filtro escondeu todas: o próximo passo é limpar o filtro. */
+    /** Existem tarefas, mas os filtros esconderam todas: o próximo passo é limpar. */
     isFilteredOut: boolean;
+    /** Algum recorte da tela está valendo. */
+    hasFilter: boolean;
     isTruncated: boolean;
     error: string | null;
     updatingTaskId: number | null;
@@ -49,9 +51,7 @@ export type TaskListModel = {
     isDeleting: boolean;
     deleteError: string | null;
   };
-  actions: {
-    onSearchChange: (search: string) => void;
-    onStatusChange: (status: TaskStatus | '') => void;
+  actions: Omit<DataViewModel<Task>['actions'], 'onClearAll'> & {
     onClearFilters: () => void;
     onRetry: () => void;
     onToggleDone: (task: Task) => void;
@@ -61,14 +61,8 @@ export type TaskListModel = {
     /** "Limpar recorte": a lista volta aos filtros dela. */
     onClearDrill: () => void;
     onBackToBoard: () => void;
-    /** A página dos cards. */
-    onPageChange: (page: number) => void;
-    /** A tabela chegou ao fim do que está à vista: mostra mais. */
-    onLoadMore: () => void;
   };
 };
-
-const EMPTY_FILTER: TaskListFilter = { search: '', status: '' };
 
 export const TASKS_QUERY_KEY = ['tasks'] as const;
 
@@ -76,21 +70,22 @@ export const TASKS_QUERY_KEY = ['tasks'] as const;
  * Estado, consultas e handlers da lista de tarefas. ZERO JSX — a view recebe tudo por props e
  * não sabe de onde o dado veio (CONTRIBUTING §3).
  *
+ * É o MOLDE DA TELA DE DADOS: a lista vem inteira da API (até `MAX_PAGE_SIZE`, com o recorte do
+ * Painel), e a busca avançada, o filtro em destaque, os filtros do painel, os cards principais e os
+ * indicadores são aplicados aqui, pelo `useDataView`, com a definição de `task-data-view.util.ts`.
+ * As contagens dos cards e dos selos saem da mesma lista — nenhuma consulta a mais.
+ *
  * Abrir o formulário de criar/editar NÃO está aqui: ele tem o próprio view-model
  * (`use-task-form.model.ts`), e a rota compõe os dois.
  */
 export function useTaskListModel(link: { drill?: BoardDrill } = {}): TaskListModel {
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<TaskListFilter>(EMPTY_FILTER);
   const [pendingDelete, setPendingDelete] = useState<Task | null>(null);
-  /* O recorte de um clique no Painel (`?drill=`): soma ao filtro da lista. */
+  /* "Agora" fica parado enquanto a tela está aberta: a tarefa não muda de card no meio da leitura. */
+  const [now] = useState(() => Date.now());
+  /* O recorte de um clique no Painel (`?drill=`): soma aos filtros da lista. */
   const drill = useBoardDrillModel(link.drill, '/tasks');
-
-  const scope = {
-    search: filter.search.trim() || undefined,
-    status: filter.status || undefined,
-    drill: drill.drill ?? undefined,
-  };
+  const scope = { drill: drill.drill ?? undefined };
 
   const list = useQuery({
     queryKey: [...TASKS_QUERY_KEY, 'list', scope],
@@ -113,18 +108,29 @@ export function useTaskListModel(link: { drill?: BoardDrill } = {}): TaskListMod
     },
   });
 
-  const data = buildData({ page: list.data, filter, pendingDelete });
-  /* Os dois modos de lista do grupo: o corte (página dos cards, ou o que a tabela rolou) é feito
-     aqui, sobre a lista que a API já mandou. */
-  const { visible, actions: pagingActions, ...paging } = useListPaging(data.tasks);
+  const tasks = list.data?.items ?? [];
+  const dataView = useDataView(tasks, taskDataViewConfig(now));
+  const { rows, visibleRows, paging, ...view } = dataView.data;
+  const { onClearAll, ...viewActions } = dataView.actions;
+  const hasFilter = dataView.state.hasFilter || drill.drill !== null;
 
   return {
-    data: { ...data, visibleTasks: visible, paging, drillBanner: drill.banner },
-    state: buildState({ list, toggle, remove, filter, hasDrill: drill.drill !== null }),
+    data: {
+      tasks,
+      filteredTasks: rows,
+      visibleTasks: visibleRows,
+      paging,
+      total: list.data?.total ?? 0,
+      view,
+      authors: distinctPeople(tasks.map((task) => task.createdBy)),
+      editors: distinctPeople(tasks.map((task) => task.updatedBy)),
+      pendingDelete,
+      drillBanner: drill.banner,
+    },
+    state: buildState({ list, toggle, remove, filteredCount: rows.length, hasFilter }),
     actions: {
-      onSearchChange: (search) => setFilter((current) => ({ ...current, search })),
-      onStatusChange: (status) => setFilter((current) => ({ ...current, status })),
-      onClearFilters: () => setFilter(EMPTY_FILTER),
+      ...viewActions,
+      onClearFilters: onClearAll,
       onRetry: () => void list.refetch(),
       onToggleDone: (task) => toggle.mutate(task),
       onAskDelete: (task) => {
@@ -142,8 +148,6 @@ export function useTaskListModel(link: { drill?: BoardDrill } = {}): TaskListMod
       },
       onClearDrill: drill.onClear,
       onBackToBoard: drill.onBack,
-      onPageChange: pagingActions.onPageChange,
-      onLoadMore: pagingActions.onLoadMore,
     },
   };
 }
@@ -151,26 +155,9 @@ export function useTaskListModel(link: { drill?: BoardDrill } = {}): TaskListMod
 type TaskPage = { items: Task[]; total: number } | undefined;
 
 /**
- * `data` e `state` saem em funções próprias porque cada `??` conta como decisão — o hook
- * passava do teto de complexidade sem ter nenhuma decisão de verdade dentro. Separadas, elas
- * viram o que são: tradução de consulta para contrato de tela, sem regra escondida.
+ * `state` sai numa função própria porque cada `??` conta como decisão — o hook passava do teto de
+ * complexidade sem ter nenhuma decisão de verdade dentro.
  */
-function buildData(input: {
-  page: TaskPage;
-  filter: TaskListFilter;
-  pendingDelete: Task | null;
-}): Omit<TaskListModel['data'], 'drillBanner' | 'visibleTasks' | 'paging'> {
-  const tasks = input.page?.items ?? [];
-
-  return {
-    tasks,
-    total: input.page?.total ?? 0,
-    progress: calculateTaskProgress(tasks.map((task) => task.status)),
-    filter: input.filter,
-    pendingDelete: input.pendingDelete,
-  };
-}
-
 type ListQueryLike = {
   isPending: boolean;
   isSuccess: boolean;
@@ -185,13 +172,13 @@ function buildState(input: {
   list: ListQueryLike;
   toggle: MutationLike<Task>;
   remove: MutationLike<Task>;
-  filter: TaskListFilter;
-  hasDrill: boolean;
+  filteredCount: number;
+  hasFilter: boolean;
 }): TaskListModel['state'] {
   const { toggle, remove } = input;
 
   return {
-    ...buildListState(input.list, input.filter, input.hasDrill),
+    ...buildListState(input.list, input.filteredCount, input.hasFilter),
     updatingTaskId: toggle.isPending ? (toggle.variables?.id ?? null) : null,
     updateError: readError(toggle.error),
     isDeleting: remove.isPending,
@@ -199,31 +186,27 @@ function buildState(input: {
   };
 }
 
-function hasAnyFilter(filter: TaskListFilter): boolean {
-  return filter.search.trim() !== '' || filter.status !== '';
-}
-
 function buildListState(
   list: ListQueryLike,
-  filter: TaskListFilter,
-  /** Com recorte do Painel, a lista vazia é "nada casou", e não "não há tarefas". */
-  hasDrill = false,
+  filteredCount: number,
+  /** Com filtro (ou recorte do Painel), a lista vazia é "nada casou", e não "não há tarefas". */
+  hasFilter: boolean,
 ): Pick<
   TaskListModel['state'],
-  'isLoading' | 'isRefetching' | 'isEmpty' | 'isFilteredOut' | 'isTruncated' | 'error'
+  'isLoading' | 'isRefetching' | 'isEmpty' | 'isFilteredOut' | 'hasFilter' | 'isTruncated' | 'error'
 > {
   const count = list.data?.items.length ?? 0;
-  const hasFilter = hasDrill || hasAnyFilter(filter);
   /* Vazio só é vazio DEPOIS que a consulta terminou. Mostrar "nenhuma tarefa" durante o
      carregamento faz a pessoa achar que os dados sumiram — e recarregar. */
-  const isSettledEmpty = list.isSuccess && count === 0;
+  const isSettledEmpty = list.isSuccess && filteredCount === 0;
 
   return {
     isLoading: list.isPending,
     isRefetching: list.isRefetching,
     isEmpty: isSettledEmpty && !hasFilter,
     isFilteredOut: isSettledEmpty && hasFilter,
-    /* Veio menos do que casou: a tela precisa dizer, nunca truncar calada. */
+    hasFilter,
+    /* Veio menos do que existe: a tela precisa dizer, nunca truncar calada. */
     isTruncated: (list.data?.total ?? 0) > count,
     error: readError(list.error),
   };
