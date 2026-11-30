@@ -94,4 +94,20 @@ describe('AzuosCollapsibleFilters', () => {
 
     expect(onClear).toHaveBeenCalledOnce();
   });
+
+  // feliz
+  /* A tela de dados: o resto dos filtros mora no painel flutuante, que entra na linha do botão. */
+  it('puts the floating panel button in the top row, in place of the collapsing one', () => {
+    render(
+      <AzuosCollapsibleFilters
+        data={{ label: 'Filtros das tarefas', activeCount: 0, primary: <input aria-label="Buscar" /> }}
+        ui={{ panel: <button type="button">Filtros · 1</button> }}
+        state={{ hasFilter: false }}
+        actions={{ onClear: vi.fn() }}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Filtros · 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filtros' })).not.toBeInTheDocument();
+  });
 });

@@ -17,6 +17,10 @@ import { AzuosClearFiltersButton } from '../azuos-clear-filters-button/azuos-cle
  *
  * Aberto ou fechado é estado só de TELA, e por isso mora aqui. Nasce aberto quando já há filtro
  * escondido valendo: filtro aplicado e fora de vista é lista "faltando coisa" sem explicação.
+ *
+ * NA TELA DE DADOS (skill `ui-standards`, "Tela de dados"), o resto dos filtros não abre embaixo:
+ * ele mora no painel "Todos os filtros" (`AzuosFilterPanel`), que entra por `ui.panel` na linha
+ * do botão — a barra fica com a busca, o filtro em destaque e o botão "Filtros".
  */
 export type AzuosCollapsibleFiltersProps = {
   data: {
@@ -29,7 +33,11 @@ export type AzuosCollapsibleFiltersProps = {
     /** A faixa de baixo, também sempre à vista (de quem, em uso ou arquivadas). */
     toggles?: ReactNode;
   };
-  ui?: { className?: string };
+  /**
+   * `panel`: o botão "Filtros" que abre o painel flutuante (`AzuosFilterPanel`), no lugar do que
+   * abre embaixo. Com ele, não passe `children`.
+   */
+  ui?: { className?: string; panel?: ReactNode };
   state: { hasFilter: boolean };
   actions: { onClear: () => void };
   /**
@@ -74,6 +82,7 @@ export function AzuosCollapsibleFilters({
               actions={{ onClick: () => setIsOpen((open) => !open) }}
             />
           ) : null}
+          {ui?.panel}
           <AzuosClearFiltersButton state={state} actions={{ onClear: actions.onClear }} />
         </div>
       </div>

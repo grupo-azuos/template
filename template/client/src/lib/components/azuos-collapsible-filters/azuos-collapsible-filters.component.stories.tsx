@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from 'storybook/test';
 
+import { AzuosFilterPanel } from '../azuos-filter-panel/azuos-filter-panel.component';
 import { AzuosTextField } from '../azuos-text-field/azuos-text-field.component';
 import { AzuosCollapsibleFilters } from './azuos-collapsible-filters.component';
 
@@ -66,6 +67,34 @@ export const WithoutMoreFilters: Story = {
   args: {
     data: { label: 'Filtros das tarefas', activeCount: 0, primary: field('Buscar', 'search') },
     state: { hasFilter: true },
+    children: undefined,
+  },
+};
+
+/**
+ * A barra da TELA DE DADOS: a busca e o filtro em destaque à vista, e o botão "Filtros" que abre o
+ * painel "Todos os filtros" (`AzuosFilterPanel`) por cima, em vez de abrir embaixo.
+ */
+export const WithFilterPanel: Story = {
+  args: {
+    data: {
+      label: 'Filtros das tarefas',
+      activeCount: 0,
+      primary: (
+        <>
+          {field('Buscar', 'search')}
+          {field('Criada por', 'owner')}
+        </>
+      ),
+    },
+    ui: {
+      panel: (
+        <AzuosFilterPanel data={{ activeCount: 1 }} actions={{ onClear: fn() }}>
+          {field('Criada em', 'period')}
+          {field('Alterada por', 'editor')}
+        </AzuosFilterPanel>
+      ),
+    },
     children: undefined,
   },
 };
