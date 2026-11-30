@@ -128,6 +128,52 @@ describe('useDataView', () => {
   });
 
   // feliz
+  it('opens already cut by a filter with an opening value, and "clear all" shows everything', () => {
+    setScreen(false);
+    const opensOpen: DataViewConfig<Row> = {
+      ...CONFIG,
+      panelFilters: [
+        {
+          key: 'status',
+          defaultValue: '',
+          initialValue: 'open',
+          matches: (row, value) => row.status === value,
+        },
+      ],
+    };
+    const { result } = renderHook(() => useDataView(ROWS, opensOpen));
+
+    expect(ids(result.current.data.rows)).toEqual([1, 2]);
+    expect(result.current.data.panelActiveCount).toBe(1);
+    expect(result.current.state.hasFilter).toBe(true);
+
+    act(() => result.current.actions.onClearAll());
+    expect(ids(result.current.data.rows)).toEqual([1, 2, 3, 4]);
+    expect(result.current.data.panelActiveCount).toBe(0);
+  });
+
+  // triste
+  it('does not bring the opening value back when only the panel is cleared', () => {
+    setScreen(false);
+    const opensOpen: DataViewConfig<Row> = {
+      ...CONFIG,
+      panelFilters: [
+        {
+          key: 'status',
+          defaultValue: '',
+          initialValue: 'open',
+          matches: (row, value) => row.status === value,
+        },
+      ],
+    };
+    const { result } = renderHook(() => useDataView(ROWS, opensOpen));
+
+    act(() => result.current.actions.onClearPanel());
+    expect(result.current.data.panelValues).toEqual({ status: '' });
+    expect(ids(result.current.data.rows)).toEqual([1, 2, 3, 4]);
+  });
+
+  // feliz
   it('pages the cards and goes back to the first page on a new filter', () => {
     const many = Array.from({ length: 30 }, (_, index) => ({ ...ROWS[0]!, id: index + 1 }));
     const { result } = renderView(many);

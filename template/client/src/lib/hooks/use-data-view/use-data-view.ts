@@ -38,6 +38,11 @@ export type DataViewToggleDef<TRow> = { key: string; matches: (row: TRow) => boo
 export type DataViewFilterDef<TRow> = {
   key: string;
   defaultValue: string;
+  /**
+   * O valor com que a tela ABRE, quando não é o "não filtra" (ex.: Usuários abre só com as ativas).
+   * Conta como filtro ligado, e "Limpar tudo" volta ao `defaultValue`.
+   */
+  initialValue?: string;
   matches: (row: TRow, value: string) => boolean;
 };
 
@@ -130,31 +135,51 @@ export function useDataView<TRow>(
       onFeaturedChange: (featured) => update((current) => ({ ...current, featured })),
       onPanelFilterChange: (key, value) =>
         update((current) => ({ ...current, panel: { ...current.panel, [key]: value } })),
-      onClearPanel: () => update((current) => ({ ...current, panel: panelDefaultsOf(config) })),
+      onClearPanel: () =>
+        update((current) => ({ ...current, panel: panelValuesOf(config, 'default') })),
       onCardToggle: (key) =>
         update((current) => ({ ...current, cardKey: current.cardKey === key ? null : key })),
       onIndicatorToggle: (key) =>
         update((current) => ({ ...current, indicatorKeys: toggled(current.indicatorKeys, key) })),
-      onClearAll: () => update(() => initialStateOf(config)),
+      onClearAll: () => update(() => clearedStateOf(config)),
       onPageChange: pagingActions.onPageChange,
       onLoadMore: pagingActions.onLoadMore,
     },
   };
 }
 
-/** O estado de quem acaba de abrir a tela: nada buscado, todo filtro no padrão. */
+/** O estado de quem acaba de abrir a tela: nada buscado, cada filtro no valor de abertura. */
 export function initialStateOf<TRow>(config: DataViewConfig<TRow>): DataViewState {
+  const featured = config.featuredFilter;
+
+  return {
+    ...clearedStateOf(config),
+    featured: featured?.initialValue ?? featured?.defaultValue ?? '',
+    panel: panelValuesOf(config, 'initial'),
+  };
+}
+
+/** O estado depois de "Limpar tudo": nada buscado, nenhum filtro (todo filtro no "não filtra"). */
+export function clearedStateOf<TRow>(config: DataViewConfig<TRow>): DataViewState {
   return {
     search: '',
     featured: config.featuredFilter?.defaultValue ?? '',
-    panel: panelDefaultsOf(config),
+    panel: panelValuesOf(config, 'default'),
     cardKey: null,
     indicatorKeys: [],
   };
 }
 
-function panelDefaultsOf<TRow>(config: DataViewConfig<TRow>): Record<string, string> {
-  return Object.fromEntries(config.panelFilters.map((filter) => [filter.key, filter.defaultValue]));
+function panelValuesOf<TRow>(
+  config: DataViewConfig<TRow>,
+  moment: 'initial' | 'default',
+): Record<string, string> {
+  return Object.fromEntries(
+    config.panelFilters.map((filter) => [
+      filter.key,
+      moment === 'initial' ? (filter.initialValue ?? filter.defaultValue) : filter.defaultValue,
+    ]),
+  );
 }
 
 function toggled(keys: readonly string[], key: string): string[] {
@@ -221,7 +246,11 @@ function countBy<TRow>(
   return Object.fromEntries(defs.map((def) => [def.key, rows.filter(def.matches).length]));
 }
 
-function cardCountsOf<TRow>(rows: readonly TRow[], config: DataViewConfig<TRow>, view: DataViewState) {
+function cardCountsOf<TRow>(
+  rows: readonly TRow[],
+  config: DataViewConfig<TRow>,
+  view: DataViewState,
+) {
   const scope = rows.filter((row) => rowMatchesDataView(row, config, view, { card: true }));
 
   return countBy(scope, config.cards);
