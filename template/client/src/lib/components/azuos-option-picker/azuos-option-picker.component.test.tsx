@@ -221,3 +221,47 @@ describe('AzuosOptionPicker with people', () => {
     expect(document.querySelector('[data-slot="avatar"]')).toBeNull();
   });
 });
+
+/* Num diálogo estreito as pastilhas quebram linha dentro do trilho: nada vaza da borda. */
+describe('AzuosOptionPicker in a narrow place', () => {
+  const SIX = MANY.slice(0, 6);
+
+  // feliz
+  it('wraps the pills inside a track that never passes the field width', () => {
+    render(
+      <AzuosOptionPicker
+        data={{ value: 'dept-0', options: SIX }}
+        ui={{ ariaLabel: 'Departamento' }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+    const track = screen.getByRole('group', { name: 'Departamento' });
+
+    expect(track).toHaveClass('flex-wrap', 'max-w-full', 'rounded-surface');
+    expect(track.className).not.toContain('rounded-full');
+  });
+
+  // triste
+  /* No formulário as três pastilhas dividem a linha e o nome comprido corta com "…", sem vazar. */
+  it('cuts a long pill label in the form instead of widening the field', () => {
+    render(
+      <AzuosOptionPicker
+        data={{
+          value: 'a',
+          options: [
+            { value: 'a', label: 'Manutenção corretiva emergencial fora do horário' },
+            { value: 'b', label: 'Preventiva' },
+          ],
+        }}
+        ui={{ ariaLabel: 'Tipo', fullWidth: true }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+
+    expect(screen.getByRole('group', { name: 'Tipo' })).toHaveClass('w-full', 'max-w-full');
+    expect(screen.getByText('Manutenção corretiva emergencial fora do horário')).toHaveClass(
+      'min-w-0',
+      'truncate',
+    );
+  });
+});

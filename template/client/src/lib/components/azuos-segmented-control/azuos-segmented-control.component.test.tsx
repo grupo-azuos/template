@@ -128,3 +128,47 @@ describe('AzuosSegmentedControl', () => {
     );
   });
 });
+
+/* Num diálogo estreito, com muitas opções, nada vaza nem fica escondido numa rolagem de lado. */
+describe('AzuosSegmentedControl with many options', () => {
+  const many = ['Preventiva', 'Corretiva', 'Preditiva', 'Instalação', 'Remoção', 'Inspeção'].map(
+    (label) => ({ value: label.toLowerCase(), label }),
+  );
+
+  // feliz
+  it('wraps the options inside the track instead of scrolling sideways', () => {
+    render(
+      <AzuosSegmentedControl
+        data={{ value: 'preventiva', options: many }}
+        ui={{ ariaLabel: 'Tipo' }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+    const track = screen.getByRole('group', { name: 'Tipo' });
+
+    expect(track).toHaveClass('flex-wrap', 'max-w-full', 'rounded-surface');
+    expect(track.className).not.toContain('overflow-x-auto');
+    expect(screen.getAllByRole('button')).toHaveLength(6);
+  });
+
+  // triste
+  /* Um nome que sozinho não cabe na linha quebra dentro da opção, em vez de passar da borda. */
+  it('lets a label longer than the line break inside its option', () => {
+    render(
+      <AzuosSegmentedControl
+        data={{
+          value: 'a',
+          options: [
+            { value: 'a', label: 'Manutenção corretiva emergencial fora do horário comercial' },
+          ],
+        }}
+        ui={{ ariaLabel: 'Tipo' }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+    const option = screen.getByRole('button');
+
+    expect(option).toHaveClass('max-w-full', 'break-words');
+    expect(option.className).not.toContain('whitespace-nowrap');
+  });
+});

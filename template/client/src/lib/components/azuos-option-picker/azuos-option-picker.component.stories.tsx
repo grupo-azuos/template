@@ -105,3 +105,20 @@ export const WithPeople: Story = {
     ui: { ariaLabel: 'Responsável' },
   },
 };
+
+/**
+ * Caso limite: seis pastilhas de filtro num lugar estreito (um diálogo). Elas quebram linha dentro
+ * do trilho, que nunca passa da largura do campo; em duas linhas o trilho vira uma caixa de cantos
+ * redondos.
+ */
+export const WrapsInANarrowPlace: Story = {
+  args: {
+    data: { value: 'dept-1', options: MANY.slice(0, 6) },
+    ui: { ariaLabel: 'Departamento' },
+  },
+  render: (args) => (
+    <div className="rounded-dialog bg-card shadow-card w-[22rem] p-6">
+      <AzuosOptionPicker {...args} />
+    </div>
+  ),
+};

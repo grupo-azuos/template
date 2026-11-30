@@ -13,6 +13,10 @@ import { DialogOverlay, DialogPortal } from '../ui/dialog';
  * `DialogContent` por este aqui, sem mudar mais nada — `Dialog`, `DialogHeader` e `DialogTitle`
  * continuam vindo de `components/ui/dialog`.
  *
+ * O CONTEÚDO NUNCA VAZA NEM CORTA NA LATERAL: só rola na vertical, e cada bloco encolhe até a
+ * largura do diálogo (ver o corpo, abaixo). Controles com muitas opções dentro dele quebram linha
+ * (`AzuosSegmentedControl`, `AzuosOptionPicker`).
+ *
  * No desktop (`sm:` e acima) nada muda: o mesmo modal centrado de sempre. A alça só existe
  * visualmente abaixo de `sm`, e é por isso que o gesto de arrastar nunca entra em conflito com a
  * centralização do desktop — não há o que apertar numa alça de tamanho zero.
@@ -80,9 +84,9 @@ export function AzuosResponsiveDialogContent({
         style={dragStyle}
         className={cn(
           /* Celular: nasce de baixo, cantos de cima arredondados — o bottom sheet. */
-          'fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] w-full flex-col rounded-t-3xl border-t border-border bg-card p-6 pt-2 shadow-2xl outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom',
+          'border-border bg-card data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] w-full flex-col rounded-t-3xl border-t p-6 pt-2 shadow-2xl outline-none',
           /* Desktop: volta a ser o modal centrado — as mesmas classes do `DialogContent` base. */
-          'sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:max-h-none sm:w-full sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-surface sm:border sm:pt-6 sm:duration-200 sm:data-[state=closed]:fade-out-0 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:fade-in-0 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95',
+          'sm:rounded-surface sm:data-[state=closed]:fade-out-0 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:fade-in-0 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95 sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:max-h-[calc(100dvh-2rem)] sm:w-full sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:border sm:pt-6 sm:duration-200',
           className,
         )}
         {...rest}
@@ -97,12 +101,23 @@ export function AzuosResponsiveDialogContent({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          <span className="h-1.5 w-10 rounded-full bg-muted-foreground/30" />
+          <span className="bg-muted-foreground/30 h-1.5 w-10 rounded-full" />
         </div>
 
-        {/* Rola como um bloco só, cabeçalho e rodapé inclusos — igual ao bottom sheet nativo. No
-            desktop o `sm:max-h-none` do pai já evita precisar disto. */}
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">{children}</div>
+        {/* Rola como um bloco só, cabeçalho e rodapé inclusos — igual ao bottom sheet nativo —, e
+            no desktop também, quando o conteúdo passa da altura da tela (o modal tem teto).
+
+            NUNCA VAZA NEM CORTA NA LATERAL: só rola na vertical (`overflow-x-hidden`: pedir rolagem
+            num eixo liga o outro sozinho, e o conteúdo largo virava uma rolagem de lado escondida);
+            cada bloco e cada célula de grade pode encolher até a largura do diálogo (`min-w-0`, sem
+            ele a coluna cresce até o texto mais largo); e palavra comprida quebra. O `-mx-1 px-1`
+            dá ao anel de foco dos campos encostados na borda o respiro que o corte de lado comeria. */}
+        <div
+          data-slot="dialog-body"
+          className="-mx-1 flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-1 [overflow-wrap:anywhere] [&_.grid>*]:min-w-0 [&>*]:max-w-full [&>*]:min-w-0"
+        >
+          {children}
+        </div>
 
         {/* Sem botão visível, o gatilho continua existindo (é nele que o arrastar clica sozinho), mas
             sai do foco e da leitura de tela — do contrário sobraria um botão "Fechar" fantasma no
@@ -114,7 +129,7 @@ export function AzuosResponsiveDialogContent({
           aria-hidden={showCloseButton ? undefined : true}
           className={
             showCloseButton
-              ? 'absolute top-4 right-4 cursor-pointer rounded-chip opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0'
+              ? 'rounded-chip ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 cursor-pointer opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0'
               : 'sr-only'
           }
         >

@@ -813,6 +813,24 @@
     @apply bg-background text-foreground font-sans antialiased;
   }
 
+  /* O CONTEÚDO DO DIÁLOGO NUNCA VAZA NEM CORTA NA LATERAL — em TODO diálogo (o `DialogContent` do
+     shadcn e o `AzuosResponsiveDialogContent` usam o mesmo `data-slot`). O do shadcn é uma grade
+     de uma coluna `auto`, que cresce até o filho mais largo (um segmentado com muitas opções, uma
+     fileira de chips, um código sem espaço): o diálogo ficava com a largura certa e o conteúdo
+     passava da borda, cortado. Aqui a coluna é `minmax(0, 1fr)` — nunca mais larga que o diálogo —,
+     cada bloco e cada célula de grade pode encolher (`min-width: 0`) e a palavra comprida quebra.
+     Na camada `base`: a classe de quem chama (`utilities`) continua valendo por cima. */
+  [data-slot='dialog-content'] {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot='dialog-content'] > *,
+  [data-slot='dialog-content'] form > *,
+  [data-slot='dialog-content'] .grid > * {
+    min-width: 0;
+  }
+
   /* Foco visível SEMPRE: o sistema é operado no teclado o dia inteiro, e um contorno que
      some é como alguém digita num campo sem saber em qual campo está. */
   :focus-visible {

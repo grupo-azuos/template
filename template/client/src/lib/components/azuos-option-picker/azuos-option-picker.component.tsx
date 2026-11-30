@@ -64,10 +64,13 @@ const PILL_MAX_OPTIONS = { filter: 6, form: 3 } as const;
  *
  * A altura de campo é a do trilho INTEIRO (40px, com a borda e o respiro dele), não a de cada
  * pastilha: com a pastilha em 32px o trilho somava 42px e ficava mais alto que o seletor ao lado.
- * `min-h`, e não `h`: no celular as opções quebram em mais de uma linha.
+ * `min-h`, e não `h`: no celular, num diálogo ou com muitas opções, elas QUEBRAM em mais de uma
+ * linha — nunca vazam nem cortam na borda (`max-w-full`). O canto é o do cartão
+ * (`rounded-surface`, 20px): numa linha (40px) é a pílula de sempre; em duas, uma caixa de cantos
+ * redondos, e não um "estádio" que comia os cantos das pastilhas.
  */
 const optionTrack = tv({
-  base: 'bg-muted min-h-(--control-lg) items-stretch gap-1 rounded-full p-1',
+  base: 'bg-muted rounded-surface min-h-(--control-lg) max-w-full items-stretch gap-1 p-1',
   variants: {
     layout: {
       filter: 'inline-flex flex-wrap',

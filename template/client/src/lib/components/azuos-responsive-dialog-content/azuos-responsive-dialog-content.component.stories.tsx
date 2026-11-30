@@ -1,6 +1,7 @@
 import { type Meta, type StoryObj } from '@storybook/react';
 
 import { AzuosActionButton } from '../azuos-action-button/azuos-action-button.component';
+import { AzuosSegmentedControl } from '../azuos-segmented-control/azuos-segmented-control.component';
 import { Dialog, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
 import { AzuosResponsiveDialogContent } from './azuos-responsive-dialog-content.component';
 
@@ -70,6 +71,64 @@ export const WithoutCloseButton: Story = {
           <DialogTitle>Confirmar</DialogTitle>
         </DialogHeader>
         <p className="text-sm">Só sai pelos botões do rodapé.</p>
+      </AzuosResponsiveDialogContent>
+    </Dialog>
+  ),
+};
+
+/**
+ * Caso limite: conteúdo LARGO (o "Corrigir manutenção" do chamados) — um controle segmentado com
+ * muitas opções, frases prontas em chips, um código comprido sem espaço e dois campos lado a lado.
+ * Nada vaza nem corta na lateral: as opções e os chips quebram linha, a palavra comprida quebra, e
+ * só existe rolagem vertical.
+ */
+export const WideContent: Story = {
+  args: {},
+  render: () => (
+    <Dialog>
+      <DialogTrigger asChild>
+        <AzuosActionButton data={{ label: 'Abrir' }} />
+      </DialogTrigger>
+      <AzuosResponsiveDialogContent>
+        <DialogHeader>
+          <DialogTitle>Corrigir manutenção</DialogTitle>
+          <DialogDescription>
+            MAQ-000123-NOTEBOOK-DELL-LATITUDE-5420-SETOR-FINANCEIRO
+          </DialogDescription>
+        </DialogHeader>
+        <AzuosSegmentedControl
+          data={{
+            value: 'corrective',
+            options: [
+              'Preventiva',
+              'Corretiva',
+              'Preditiva',
+              'Instalação',
+              'Remoção',
+              'Inspeção',
+            ].map((label) => ({ value: label === 'Corretiva' ? 'corrective' : label, label })),
+          }}
+          ui={{ ariaLabel: 'Tipo de manutenção' }}
+          actions={{ onChange: () => {} }}
+        />
+        <div className="flex flex-wrap gap-2">
+          {[
+            'Trocou a fonte',
+            'Formatou e reinstalou o sistema',
+            'Limpeza interna completa',
+            'Troca de teclado',
+          ].map((phrase) => (
+            <span key={phrase} className="rounded-chip bg-muted px-3 py-1 text-xs font-medium">
+              {phrase}
+            </span>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <p className="bg-muted rounded-control px-3 py-2 text-sm">
+            https://chamados.exemplo.com.br/manutencoes/000123/anexos/relatorio-final.pdf
+          </p>
+          <p className="bg-muted rounded-control px-3 py-2 text-sm">Campo ao lado</p>
+        </div>
       </AzuosResponsiveDialogContent>
     </Dialog>
   ),

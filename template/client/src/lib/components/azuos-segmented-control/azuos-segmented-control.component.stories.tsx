@@ -48,3 +48,31 @@ export const OnPhone: Story = {
     </div>
   ),
 };
+
+/**
+ * Caso limite: MUITAS opções num lugar estreito (o diálogo "Corrigir manutenção"). As opções
+ * quebram linha dentro do trilho, que vira uma caixa de cantos redondos — nada corta na borda,
+ * nada rola de lado escondido. A opção de nome comprido demais quebra o próprio texto.
+ */
+export const ManyOptionsInADialog: Story = {
+  args: {
+    data: {
+      value: 'corrective',
+      options: [
+        { value: 'preventive', label: 'Preventiva' },
+        { value: 'corrective', label: 'Corretiva' },
+        { value: 'predictive', label: 'Preditiva' },
+        { value: 'install', label: 'Instalação' },
+        { value: 'removal', label: 'Remoção' },
+        { value: 'inspection', label: 'Inspeção' },
+        { value: 'emergency', label: 'Emergencial fora do horário comercial com deslocamento' },
+      ],
+    },
+    ui: { ariaLabel: 'Tipo de manutenção' },
+  },
+  render: (args) => (
+    <div className="rounded-dialog bg-card shadow-card w-[24rem] p-6">
+      <AzuosSegmentedControl {...args} />
+    </div>
+  ),
+};
