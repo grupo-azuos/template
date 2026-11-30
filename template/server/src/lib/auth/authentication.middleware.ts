@@ -20,18 +20,21 @@ import { type RequestUser } from './request-user.type';
 /** O caminho onde a shared-api entrega avisos — o mesmo em todo sistema da casa. */
 export const SHARED_EVENTS_PATH = '/api/v1/shared-events';
 
+/**
+ * As rotas de MÁQUINA do admin-console (`/api/v1/internal/*`, ex.: o catálogo de notificações) —
+ * o mesmo prefixo em todo sistema da casa. Quem chega é o servidor do admin-console, sem pessoa;
+ * a porta delas é o token de máquina, conferido rota a rota pelo `AdminConsoleMachineGuard`.
+ */
+export const INTERNAL_PATH_PREFIX = '/api/v1/internal/';
+
+/* Só letra minúscula, número, hífen e barra depois do prefixo: nada de `..`, `%2e` ou `//`, que
+   fariam um caminho "interno" desembocar noutra rota já sem a pessoa. */
+const INTERNAL_PATH = /^\/api\/v1\/internal\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/;
+
 @Injectable()
 export class AuthenticationMiddleware implements NestMiddleware {
   use(request: Request, _response: Response, next: NextFunction): void {
-    const path = request.originalUrl?.split('?')[0];
-    if (request.method === 'GET' && ['/api/health', '/api/health/ready'].includes(path ?? ''))
-      return next();
-    /* A ÚNICA OUTRA dispensa, decidida por quem administra (ver CLAUDE.md): a entrega de avisos
-       da shared-api. Quem chega aqui é uma MÁQUINA, sem pessoa — e sai daqui SEM `user`. No MVP
-       nenhuma rota atende esse caminho, e a resposta é 404 ("ainda não recebe", para a
-       shared-api tentar de novo mais tarde). Ao promover, a rota entra com o guard do token de
-       máquina (skill `production-standard`); sem ele válido, ela responde 401 e não grava nada. */
-    if (request.method === 'POST' && path === SHARED_EVENTS_PATH) return next();
+    if (isWithoutPerson(request.method, request.originalUrl?.split('?')[0] ?? '')) return next();
     const identity = readForwardedIdentity(request.headers);
 
     if (identity) {
@@ -57,6 +60,27 @@ export class AuthenticationMiddleware implements NestMiddleware {
 
     return next();
   }
+}
+
+/**
+ * As rotas que passam SEM `user` — as únicas, decididas por quem administra (ver CLAUDE.md):
+ *
+ * - a saúde (`GET /api/health` e `/ready`), que o orquestrador pergunta;
+ * - a entrega de avisos da shared-api (`POST /api/v1/shared-events`). No MVP nenhuma rota atende
+ *   esse caminho, e a resposta é 404 ("ainda não recebe", para a shared-api tentar de novo mais
+ *   tarde). Ao promover, a rota entra com o guard do token de máquina (skill
+ *   `production-standard`); sem ele válido, ela responde 401 e não grava nada;
+ * - as rotas de máquina do admin-console (`/api/v1/internal/*`), cada uma com o
+ *   `AdminConsoleMachineGuard` — sem o token dele válido, 401.
+ *
+ * Quem chega por elas é uma MÁQUINA, e sai daqui SEM `user`: nem o mock, nem cabeçalho de
+ * identidade que alguém tenha mandado junto.
+ */
+function isWithoutPerson(method: string, path: string): boolean {
+  if (method === 'GET' && ['/api/health', '/api/health/ready'].includes(path)) return true;
+  if (method === 'POST' && path === SHARED_EVENTS_PATH) return true;
+
+  return path.startsWith(INTERNAL_PATH_PREFIX) && INTERNAL_PATH.test(path);
 }
 
 function attach(request: Request, identity: RequestUser | Omit<RequestUser, never>): void {

@@ -7,6 +7,7 @@ describe('parseEnv', () => {
   it('starts with no variable at all, using the defaults', () => {
     expect(parseEnv({})).toEqual({
       APP_ENV: 'dev',
+      APP_NAME: 'template',
       VALKEY_KEY_PREFIX: 'template:development',
       VALKEY_TIMEOUT_MS: 1000,
       ADMIN_CONSOLE_TIMEOUT_MS: 4000,
@@ -35,6 +36,10 @@ describe('parseEnv', () => {
 
   /* `DATABASE_FILE=` vazio é quase sempre um valor apagado sem querer. Abrir um banco novo em
      silêncio faria parecer que os dados sumiram. */
+  it('refuses an app name that could not be the admin-console system slug', () => {
+    expect(() => parseEnv({ APP_NAME: 'Gestão RH' })).toThrow(/APP_NAME/);
+  });
+
   it('refuses an empty database path instead of opening a new database silently', () => {
     expect(() => parseEnv({ DATABASE_FILE: '  ' })).toThrow(/DATABASE_FILE/);
   });

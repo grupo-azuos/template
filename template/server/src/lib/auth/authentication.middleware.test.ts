@@ -2,7 +2,11 @@ import { UnauthorizedException } from '@nestjs/common';
 import { type NextFunction, type Request, type Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AuthenticationMiddleware, SHARED_EVENTS_PATH } from './authentication.middleware';
+import {
+  AuthenticationMiddleware,
+  INTERNAL_PATH_PREFIX,
+  SHARED_EVENTS_PATH,
+} from './authentication.middleware';
 import { FORWARDED_IDENTITY_HEADERS, MOCK_IDENTITY } from './identity.provider';
 import { type RequestUser } from './request-user.type';
 
@@ -87,6 +91,38 @@ describe('AuthenticationMiddleware', () => {
       expect(() => new AuthenticationMiddleware().use(request, response, vi.fn())).toThrow(
         UnauthorizedException,
       );
+    });
+  });
+  describe('the admin-console machine routes', () => {
+    // feliz
+    it('lets /api/v1/internal/* through without a person, not even the mock', () => {
+      const request = deliveryTo('GET', `${INTERNAL_PATH_PREFIX}notification-catalog?x=1`, {
+        [FORWARDED_IDENTITY_HEADERS.id]: '7',
+      });
+      const next = vi.fn() as NextFunction;
+
+      new AuthenticationMiddleware().use(request, response, next);
+
+      expect(request.user).toBeUndefined();
+      expect(next).toHaveBeenCalledOnce();
+    });
+
+    // triste
+    it('does not exempt look-alike paths that could land on another route', () => {
+      const next = vi.fn() as NextFunction;
+      const paths = [
+        '/api/v1/internal',
+        '/api/v1/internal/../tasks',
+        '/api/v1/internal/%2e%2e/tasks',
+        '/api/v1/internal//tasks',
+        '/api/v1/internals/catalog',
+      ];
+
+      for (const path of paths) {
+        const request = deliveryTo('GET', path);
+        new AuthenticationMiddleware().use(request, response, next);
+        expect(request.user).toEqual(MOCK_IDENTITY);
+      }
     });
   });
 });
