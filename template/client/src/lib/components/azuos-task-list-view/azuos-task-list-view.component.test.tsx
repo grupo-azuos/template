@@ -180,6 +180,23 @@ describe('AzuosTaskListView', () => {
   });
 
   // feliz
+  /* A grade padrão: todos os cards da mesma altura, o título com as duas linhas reservadas. */
+  it('lays the cards in the standard grid, every card with the same reserved title lines', () => {
+    renderView({ data: { tasks: [task, { ...task, id: 2, title: 'Curta' }] } });
+
+    expect(screen.getAllByRole('listitem')[0]?.parentElement).toHaveClass('card-grid');
+    for (const title of screen.getAllByRole('heading', { level: 3 }))
+      expect(title).toHaveClass('min-h-[2lh]');
+  });
+
+  // triste
+  it('keeps the loading skeleton in the same grid, so the screen does not jump', () => {
+    renderView({ state: { isLoading: true } });
+
+    expect(screen.getByLabelText('Carregando tarefas')).toHaveClass('card-grid');
+  });
+
+  // feliz
   it('reports the chosen situation filter', async () => {
     const actions = renderView();
 
@@ -221,6 +238,16 @@ describe('AzuosTaskListView', () => {
     expect(actions.onToggleDone).toHaveBeenCalledWith(task);
     expect(actions.onAskDelete).toHaveBeenCalledWith(task);
     expect(actions.onEdit).not.toHaveBeenCalled();
+  });
+
+  // feliz
+  /* A linha INTEIRA abre: clicar na situação ou no autor também, não só no título. */
+  it('opens the task from any cell of the row, not only the title', async () => {
+    const actions = renderView({ data: { paging: paging('table') } });
+
+    await userEvent.click(screen.getByText('Em andamento'));
+
+    expect(actions.onEdit).toHaveBeenCalledWith(task);
   });
 
   // feliz

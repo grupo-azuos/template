@@ -4,7 +4,13 @@ import { Building2, Pencil } from 'lucide-react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setPeopleDirectory } from '../../utils/people-directory.util';
-import { alertCountLabel, AzuosContentCard, metricColumnsOf } from './azuos-content-card.component';
+import tokensCss from '../../theme/tokens.css?raw';
+import {
+  alertCountLabel,
+  AzuosContentCard,
+  metricColumnsOf,
+  reservesHeaderLines,
+} from './azuos-content-card.component';
 
 /* O `Avatar` do Radix lê `complete`/`naturalWidth` num `new Image()` próprio; sem o stub, o jsdom
    nunca marca a foto como carregada. */
@@ -206,5 +212,83 @@ describe('AzuosContentCard', () => {
 
     expect(container.querySelector('[data-slot="content-card-highlight"]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Abertos 12: filtrar a lista' })).toBeDisabled();
+  });
+});
+
+/* Na grade, todos os cards têm o mesmo tamanho e as partes no mesmo lugar: um nome comprido não
+   empurra os números, o corpo nem o rodapé. */
+describe('AzuosContentCard in a grid', () => {
+  // feliz
+  it('fills the height of its cell and reserves two title lines and the meta line', () => {
+    const { container } = render(
+      <AzuosContentCard
+        data={{ ...DATA, title: 'Curto', meta: null }}
+        actions={{ onOpen: vi.fn() }}
+      />,
+    );
+
+    expect(container.querySelector('[data-slot="azuos-card-surface"]')).toHaveClass('h-full');
+    expect(container.querySelector('[data-slot="content-card-title"]')).toHaveClass(
+      'line-clamp-2',
+      'min-h-[2lh]',
+    );
+    /* `meta: null` guarda a linha vazia, para alinhar com o vizinho que tem a linha de apoio. */
+    const meta = container.querySelector('[data-slot="content-card-meta"]');
+    expect(meta).toHaveClass('min-h-[1lh]', 'truncate');
+    expect(meta).toBeEmptyDOMElement();
+  });
+
+  // feliz
+  it('reserves the lines on record and dashboard cards, not on a content block', () => {
+    expect(reservesHeaderLines({ label: 'a', title: 'a' }, undefined, { onOpen: vi.fn() })).toBe(
+      true,
+    );
+    expect(
+      reservesHeaderLines(
+        { label: 'a', title: 'a', highlight: { value: 1 } },
+        undefined,
+        undefined,
+      ),
+    ).toBe(true);
+    expect(reservesHeaderLines({ label: 'a', title: 'a' }, { body: 'x' }, undefined)).toBe(false);
+    expect(
+      reservesHeaderLines({ label: 'a', title: 'a' }, { reservesLines: true }, undefined),
+    ).toBe(true);
+    expect(reservesHeaderLines(DATA, { reservesLines: false }, { onOpen: vi.fn() })).toBe(false);
+  });
+
+  // triste
+  /* O bloco de conteúdo (uma seção de tela) não ganha linha vazia sob o título curto, e o card sem
+     a linha de apoio (`undefined`) não desenha a linha. */
+  it('does not reserve lines on a content block, nor draw an absent meta line', () => {
+    const { container } = render(
+      <AzuosContentCard data={{ label: 'Dados', title: 'Dados' }} ui={{ body: <p>corpo</p> }} />,
+    );
+
+    expect(container.querySelector('[data-slot="content-card-title"]')).not.toHaveClass(
+      'min-h-[2lh]',
+    );
+    expect(container.querySelector('[data-slot="content-card-meta"]')).toBeNull();
+  });
+
+  // triste
+  /* Um título comprido corta em duas linhas e fica inteiro no nome do card: nunca cresce. */
+  it('cuts a long title at two lines instead of growing the card', () => {
+    const title = 'Controle Fiscal e Tributário das filiais do grupo econômico de Uberlândia';
+    const { container } = render(
+      <AzuosContentCard data={{ ...DATA, title }} actions={{ onOpen: vi.fn() }} />,
+    );
+
+    expect(container.querySelector('[data-slot="content-card-title"]')).toHaveClass('line-clamp-2');
+    expect(screen.getByText(title)).toBeInTheDocument();
+  });
+
+  // feliz
+  /* A grade estica os itens, e o card dentro de um embrulho (`<li>`) ocupa o embrulho todo. */
+  it('stretches the grid items and the card inside a wrapper', () => {
+    const rule = /@utility card-grid \{([\s\S]*?)\n\}/.exec(tokensCss)?.[1] ?? '';
+
+    expect(rule).toContain('align-items: stretch');
+    expect(rule).toContain("> [data-slot='azuos-card-surface']:only-child");
   });
 });

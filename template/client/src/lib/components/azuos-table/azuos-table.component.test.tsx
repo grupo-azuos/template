@@ -12,7 +12,9 @@ import {
   AzuosTableHeader,
   AzuosTableRow,
   AzuosTableText,
+  rowOpensFrom,
 } from './azuos-table.component';
+import tokensCss from '../../theme/tokens.css?raw';
 
 function renderTable(props: Parameters<typeof AzuosTable>[0] = {}) {
   return render(
@@ -220,5 +222,121 @@ describe('AzuosTableActionsCell', () => {
 
     expect(onAction).toHaveBeenCalledOnce();
     expect(onRow).not.toHaveBeenCalled();
+  });
+});
+
+/* A célula presa à direita tem fundo opaco. Se ela não acompanhar a linha — mesma cor, mesma
+   transição, mesmos estados —, o hover aparece em duas camadas e a célula acende fora de hora. */
+describe('AzuosTableRow with the sticky actions cell', () => {
+  const stickyRule = /@utility table-sticky-end \{([\s\S]*?)\n\}/.exec(tokensCss)?.[1] ?? '';
+
+  // feliz
+  it('lights the row and the sticky cell as one surface, with the same transition', () => {
+    expect(stickyRule).toContain('tr:hover > &');
+    expect(stickyRule).toContain("tr:has([aria-expanded='true']) > &");
+    expect(stickyRule).toContain('background-color: var(--hover-surface)');
+    expect(stickyRule).toContain('transition-property: background-color');
+    expect(stickyRule).toContain('var(--default-transition-duration');
+    /* O véu antigo era uma imagem de fundo: não anima, e por isso acendia antes da linha. */
+    expect(stickyRule).not.toContain('background-image');
+    expect(tokensCss).toMatch(
+      /--hover-surface: color-mix\(in srgb, var\(--foreground\) 5%, var\(--card\)\)/,
+    );
+  });
+
+  // triste
+  /* O shadcn pinta a linha com o menu aberto noutro cinza (`bg-muted/50`), que a célula presa não
+     tem: a linha usa o mesmo véu do hover. */
+  it('does not use a second gray for the row with the menu open', () => {
+    render(
+      <AzuosTable>
+        <AzuosTableBody>
+          <AzuosTableRow>
+            <AzuosTableCell>Revisar contrato</AzuosTableCell>
+          </AzuosTableRow>
+        </AzuosTableBody>
+      </AzuosTable>,
+    );
+    const row = screen.getByText('Revisar contrato').closest('tr');
+
+    expect(row).toHaveClass('hover:bg-hover-veil', 'has-aria-expanded:bg-hover-veil');
+    expect(row?.className).not.toContain('bg-muted/50');
+  });
+});
+
+/* Na tabela que abre o registro, a LINHA inteira é clicável — mouse e teclado —, e o que tem
+   clique próprio dentro dela não abre junto. */
+describe('AzuosTableRow that opens the record', () => {
+  function renderRow(onOpen = vi.fn()) {
+    render(
+      <AzuosTable>
+        <AzuosTableBody>
+          <AzuosTableRow aria-label="Abrir Revisar contrato" actions={{ onOpen }}>
+            <AzuosTableCell>Revisar contrato</AzuosTableCell>
+            <AzuosTableCell>Mariana Ribeiro</AzuosTableCell>
+            <AzuosTableCell>
+              <a href="#contrato">Contrato</a>
+            </AzuosTableCell>
+            <AzuosTableActionsCell>
+              <button type="button">Concluir</button>
+            </AzuosTableActionsCell>
+          </AzuosTableRow>
+        </AzuosTableBody>
+      </AzuosTable>,
+    );
+
+    return onOpen;
+  }
+
+  // feliz
+  it('opens from a click anywhere on the row, and by Enter or Space on the focused row', () => {
+    const onOpen = renderRow();
+    const row = screen.getByRole('row', { name: 'Abrir Revisar contrato' });
+
+    fireEvent.click(screen.getByText('Mariana Ribeiro'));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    expect(row).toHaveAttribute('tabindex', '0');
+    expect(row).toHaveClass('cursor-pointer');
+    fireEvent.keyDown(row, { key: 'Enter' });
+    fireEvent.keyDown(row, { key: ' ' });
+    expect(onOpen).toHaveBeenCalledTimes(3);
+  });
+
+  // triste
+  it('does not open from the actions column, a link inside it, or a key on an inner button', () => {
+    const onOpen = renderRow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Contrato' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Concluir' }), { key: 'Enter' });
+
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  // triste
+  /* Um menu aberto no `portal` (fora da linha na página) não abre o registro pelo clique dele. */
+  it('does not open from something outside the row on the page', () => {
+    const row = document.createElement('tr');
+    const outside = document.createElement('div');
+
+    expect(rowOpensFrom(outside, row)).toBe(false);
+  });
+
+  // triste
+  it('is a plain row without onOpen: no focus stop, no pointer', () => {
+    render(
+      <AzuosTable>
+        <AzuosTableBody>
+          <AzuosTableRow>
+            <AzuosTableCell>Revisar contrato</AzuosTableCell>
+          </AzuosTableRow>
+        </AzuosTableBody>
+      </AzuosTable>,
+    );
+    const row = screen.getByText('Revisar contrato').closest('tr');
+
+    expect(row).not.toHaveAttribute('tabindex');
+    expect(row).not.toHaveClass('cursor-pointer');
   });
 });

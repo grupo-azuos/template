@@ -40,10 +40,38 @@ export const TwoOptions: Story = {
   args: { data: { value: 'all', options: options.slice(0, 2) } },
 };
 
-/** Caso limite: tela de celular — os botões quebram linha, a página não rola de lado. */
+/** Caso limite: tela de celular — o trilho rola por dentro numa linha só, a página não rola de lado. */
 export const OnPhone: Story = {
   render: (args) => (
     <div className="w-[360px]">
+      <AzuosSegmentedControl {...args} />
+    </div>
+  ),
+};
+
+/**
+ * Caso limite: MUITAS opções num lugar estreito (o diálogo "Corrigir manutenção"). O trilho fica
+ * numa linha só e rola por dentro, sem barra à vista; as setas pequenas ao lado mostram de que
+ * lado há mais opções. A escolhida nasce à vista, mesmo lá no fim.
+ */
+export const ManyOptionsInADialog: Story = {
+  args: {
+    data: {
+      value: 'emergency',
+      options: [
+        { value: 'preventive', label: 'Preventiva' },
+        { value: 'corrective', label: 'Corretiva' },
+        { value: 'predictive', label: 'Preditiva' },
+        { value: 'install', label: 'Instalação' },
+        { value: 'removal', label: 'Remoção' },
+        { value: 'inspection', label: 'Inspeção' },
+        { value: 'emergency', label: 'Emergencial fora do horário comercial com deslocamento' },
+      ],
+    },
+    ui: { ariaLabel: 'Tipo de manutenção' },
+  },
+  render: (args) => (
+    <div className="rounded-dialog bg-card shadow-card w-[24rem] p-6">
       <AzuosSegmentedControl {...args} />
     </div>
   ),

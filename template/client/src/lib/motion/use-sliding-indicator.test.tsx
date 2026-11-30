@@ -50,6 +50,24 @@ describe('useSlidingIndicator', () => {
     vi.restoreAllMocks();
   });
 
+  /* Numa fileira que rola de lado (o segmentado com muitas opções), o destaque mora dentro da
+     caixa que rola: a posição conta a rolagem, senão ele caía fora da opção escolhida. */
+  it('adds the container scroll so the highlight stays behind the item in a scrolled row', () => {
+    const rect = (left: number, top: number) => ({ left, top, width: 32, height: 32 }) as DOMRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.tagName === 'NAV' ? rect(100, 50) : rect(110, 50);
+    });
+    vi.spyOn(HTMLElement.prototype, 'scrollLeft', 'get').mockReturnValue(40);
+
+    const { container } = render(<Menu active="a" />);
+    const indicator = container.querySelector<HTMLElement>('[data-slot="sliding-indicator"]');
+
+    expect(indicator?.style.transform).toContain('translate(50px, 0px)');
+    vi.restoreAllMocks();
+  });
+
   it('keeps a single highlight when the active item changes', () => {
     const { container, rerender } = render(<Menu active="a" />);
 

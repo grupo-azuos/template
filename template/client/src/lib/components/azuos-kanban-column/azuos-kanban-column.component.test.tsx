@@ -127,3 +127,24 @@ describe('AzuosKanbanColumn', () => {
     expect(screen.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument();
   });
 });
+
+/* Dentro do `AzuosKanbanBoard`, o nome da coluna é o que o indicador de posição lê. */
+describe('AzuosKanbanColumn inside the board', () => {
+  // feliz
+  it('names itself for the board indicator and stretches to the board height', () => {
+    render(<AzuosKanbanColumn data={{ title: 'Em análise', count: 3 }} />);
+    const column = screen.getByRole('region', { name: 'Em análise' });
+
+    expect(column).toHaveAttribute('data-slot', 'kanban-column');
+    expect(column).toHaveClass('max-h-full', 'min-h-0', 'shrink-0');
+  });
+
+  // triste
+  /* A coluna comprida rola por dentro: a página e o quadro não crescem para baixo. */
+  it('scrolls its own cards instead of growing the board', () => {
+    render(<AzuosKanbanColumn data={{ title: 'Em análise', count: 3 }} />);
+    const body = screen.getByRole('region', { name: 'Em análise' }).lastElementChild;
+
+    expect(body).toHaveClass('overflow-y-auto', 'flex-1', 'overscroll-contain');
+  });
+});

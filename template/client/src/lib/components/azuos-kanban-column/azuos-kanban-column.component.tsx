@@ -14,6 +14,11 @@ import { readDragItem } from '../../utils/drag-item.util';
  *
  * O destaque enquanto um cartão passa por cima é estado PURAMENTE visual, e por isso mora
  * aqui num `useState`.
+ *
+ * As colunas moram no `AzuosKanbanBoard`, que dá a altura até o fim da tela e a navegação de lado
+ * (setas, indicador de posição, parada por coluna). Lá a coluna estica até a altura do quadro —
+ * o lugar de soltar um cartão vai até embaixo — e o miolo dela rola por dentro. O `aria-label` da
+ * coluna é o nome dela no indicador do quadro.
  */
 export type AzuosKanbanColumnTone = AzuosCardTone;
 
@@ -41,6 +46,7 @@ export function AzuosKanbanColumn({ data, ui, actions, children }: AzuosKanbanCo
   return (
     <section
       aria-label={data.title}
+      data-slot="kanban-column"
       /* `max-h-full` + o miolo que rola: num quadro de altura fixa, a coluna comprida rola por
          dentro, e a página não cresce para baixo. Num quadro sem altura, nada muda. */
       className={cn(

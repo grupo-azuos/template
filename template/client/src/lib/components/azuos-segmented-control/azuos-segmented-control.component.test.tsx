@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -91,7 +91,8 @@ describe('AzuosSegmentedControl', () => {
 
     const group = screen.getByRole('group', { name: 'Recorte' });
     expect(group.className).toContain('bg-transparent');
-    expect(group.className).toContain('mt-2');
+    /* A classe de quem chama vai na raiz (o trilho e as setas), não só no trilho. */
+    expect(group.parentElement?.className).toContain('mt-2');
     /* O fundo cheio do escolhido é o destaque que desliza, não o botão. */
     expect(screen.getByRole('button', { name: 'Todas as empresas' }).className).toContain(
       'text-primary-foreground',
@@ -126,5 +127,64 @@ describe('AzuosSegmentedControl', () => {
       'aria-pressed',
       'true',
     );
+  });
+});
+
+/* Com muitas opções, o trilho fica numa linha só e rola por dentro, com as setas de indicação. */
+describe('AzuosSegmentedControl with many options', () => {
+  const many = ['Preventiva', 'Corretiva', 'Preditiva', 'Instalação', 'Remoção', 'Inspeção'].map(
+    (label) => ({ value: label.toLowerCase(), label }),
+  );
+
+  function overflow(track: HTMLElement, scrollLeft: number) {
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 200 });
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 600 });
+    track.scrollLeft = scrollLeft;
+    track.scrollBy = vi.fn();
+    track.scrollTo = vi.fn();
+  }
+
+  async function settle() {
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    });
+  }
+
+  // feliz
+  it('keeps one line that scrolls inside, and shows the arrow of the side that has more', async () => {
+    render(
+      <AzuosSegmentedControl
+        data={{ value: 'preventiva', options: many }}
+        ui={{ ariaLabel: 'Tipo' }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+    const track = screen.getByRole('group', { name: 'Tipo' });
+    overflow(track, 0);
+    await settle();
+
+    expect(track).toHaveClass('flex-nowrap', 'overflow-x-auto', 'scrollbar-none', 'rounded-full');
+    expect(track.className).not.toContain('flex-wrap');
+    for (const option of screen.getAllByRole('button', { pressed: false }))
+      expect(option).toHaveClass('whitespace-nowrap', 'shrink-0');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver próximas opções' }));
+    expect(track.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ left: 160 }));
+  });
+
+  // triste
+  /* Tudo cabe: não há o que indicar, e nenhuma seta aparece. */
+  it('shows no arrow when every option fits', async () => {
+    render(
+      <AzuosSegmentedControl
+        data={{ value: 'all', options }}
+        ui={{ ariaLabel: 'Recorte' }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+    await settle();
+
+    expect(document.querySelector('[data-slot="scroll-arrow"]')).toBeNull();
   });
 });

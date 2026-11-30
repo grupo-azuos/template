@@ -262,8 +262,10 @@ function TaskListContent({ data, state, actions }: AzuosTaskListViewProps) {
     return <TaskTable data={data} state={state} actions={actions} />;
   }
 
+  /* A grade padrão do grupo (`card-grid`): de 1 a 4 por linha pelo espaço da lista, e todos os
+     cards do mesmo tamanho — a grade estica os itens e o card ocupa o `<li>` inteiro. */
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="card-grid">
       {data.visibleTasks.map((task) => (
         <TaskItem key={task.id} data={{ task }} state={state} actions={actions} />
       ))}
@@ -313,17 +315,11 @@ function TaskRow({
   const open = canEdit ? () => actions.onEdit(task) : undefined;
 
   return (
-    /* A linha inteira abre a tarefa, como o card; pelo teclado, Enter e Espaço fazem o mesmo. */
+    /* A linha INTEIRA abre a tarefa, como o card — mouse em qualquer ponto, e pelo teclado Tab até
+       ela e Enter ou Espaço (o `AzuosTableRow` cuida disso). A coluna de ações não abre junto. */
     <AzuosTableRow
-      tabIndex={open ? 0 : undefined}
       aria-label={open ? `Abrir a tarefa ${task.title}` : undefined}
-      onClick={open}
-      onKeyDown={(event) => {
-        if (!open || (event.key !== 'Enter' && event.key !== ' ')) return;
-        event.preventDefault();
-        open();
-      }}
-      className={open ? 'cursor-pointer' : undefined}
+      actions={{ onOpen: open }}
     >
       <AzuosTableCell className="text-ink-900 font-medium">
         <AzuosTableText data={{ text: task.title }} ui={{ className: 'max-w-72' }} />
@@ -440,7 +436,7 @@ function TaskItem({
   const canEdit = state.canEdit ?? true;
 
   return (
-    <li className="flex">
+    <li>
       <AzuosContentCard
         data={{
           label: `Abrir a tarefa ${task.title}`,
@@ -481,11 +477,7 @@ function TaskItem({
 /** O esqueleto tem a FORMA da lista: sem isso, a tela pula quando o conteúdo chega. */
 function TaskListSkeleton() {
   return (
-    <div
-      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-      aria-busy="true"
-      aria-label="Carregando tarefas"
-    >
+    <div className="card-grid" aria-busy="true" aria-label="Carregando tarefas">
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className="bg-card shadow-card rounded-surface flex flex-col gap-3 p-4">
           <Skeleton className="h-3 w-1/4" />

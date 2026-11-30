@@ -2,7 +2,9 @@ import { Check, ChevronDown, Search, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { tv } from 'tailwind-variants';
 
+import { useHorizontalShelf } from '../../hooks/use-horizontal-shelf/use-horizontal-shelf';
 import { cn } from '../../utils/cn.util';
+import { AzuosScrollArrow } from '../azuos-scroll-arrow/azuos-scroll-arrow.component';
 import { AzuosPersonAvatar } from '../azuos-person-avatar/azuos-person-avatar.component';
 import { type AzuosStatusBadgeTone } from '../azuos-status-badge/azuos-status-badge.component';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
@@ -64,13 +66,16 @@ const PILL_MAX_OPTIONS = { filter: 6, form: 3 } as const;
  *
  * A altura de campo é a do trilho INTEIRO (40px, com a borda e o respiro dele), não a de cada
  * pastilha: com a pastilha em 32px o trilho somava 42px e ficava mais alto que o seletor ao lado.
- * `min-h`, e não `h`: no celular as opções quebram em mais de uma linha.
+ * SEMPRE NUMA LINHA SÓ, nunca quebra em duas nem vaza da borda (`max-w-full`). Em FILTRO, se as
+ * pastilhas não cabem (um diálogo, o celular), o trilho ROLA POR DENTRO, sem barra à vista, com as
+ * setas pequenas ao lado de indicação (só do lado que tem mais). Em FORMULÁRIO são no máximo três,
+ * e elas dividem a linha, cortando o nome comprido com "…".
  */
 const optionTrack = tv({
-  base: 'bg-muted min-h-(--control-lg) items-stretch gap-1 rounded-full p-1',
+  base: 'bg-muted min-h-(--control-lg) max-w-full min-w-0 flex-nowrap items-stretch gap-1 rounded-full p-1',
   variants: {
     layout: {
-      filter: 'inline-flex flex-wrap',
+      filter: 'inline-flex scrollbar-none overflow-x-auto overflow-y-hidden overscroll-x-contain',
       /* Deitadas lado a lado, cada pastilha cresce pelo tamanho do texto: a mais longa ganha mais
          espaço, em vez de três colunas iguais que cortavam a maior. */
       form: 'flex w-full',
@@ -91,7 +96,8 @@ const optionPill = tv({
   base: 'inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium whitespace-nowrap transition-all disabled:cursor-not-allowed disabled:opacity-60',
   variants: {
     layout: {
-      filter: '',
+      /* No filtro a pastilha não encolhe: o trilho rola, o nome nunca é cortado. */
+      filter: 'shrink-0',
       /* Na grade a pastilha centra o texto na coluna e preenche o trilho, que tem os 40px. */
       form: 'flex-auto justify-center px-2.5',
     },
@@ -241,11 +247,18 @@ function PillTrack({
   state: { isDisabled?: boolean };
   actions: { onSelect: (value: string) => void };
 }) {
-  return (
+  /* A escolhida nasce à vista: o trilho rola até ela. */
+  const { attach, canPrevious, canNext, onPrevious, onNext } = useHorizontalShelf({
+    step: 'page',
+    reveal: { selector: '[aria-pressed="true"]', key: data.value },
+  });
+  const isOverflowing = canPrevious || canNext;
+  const track = (
     <div
+      ref={attach}
       className={cn(
         optionTrack({ layout: ui.layout, columns: resolveGridColumns(data.options.length) }),
-        ui.className,
+        ui.layout === 'form' && ui.className,
       )}
       role="group"
       aria-label={ui.ariaLabel}
@@ -259,6 +272,32 @@ function PillTrack({
           actions={{ onSelect: () => actions.onSelect(option.value) }}
         />
       ))}
+    </div>
+  );
+  if (ui.layout === 'form') return track;
+
+  return (
+    <div
+      data-slot="option-picker-row"
+      className={cn('inline-flex max-w-full min-w-0 items-center gap-1', ui.className)}
+    >
+      {isOverflowing ? (
+        <AzuosScrollArrow
+          data={{ label: 'Ver opções anteriores' }}
+          ui={{ direction: 'previous' }}
+          state={{ isShown: canPrevious }}
+          actions={{ onClick: onPrevious }}
+        />
+      ) : null}
+      {track}
+      {isOverflowing ? (
+        <AzuosScrollArrow
+          data={{ label: 'Ver próximas opções' }}
+          ui={{ direction: 'next' }}
+          state={{ isShown: canNext }}
+          actions={{ onClick: onNext }}
+        />
+      ) : null}
     </div>
   );
 }

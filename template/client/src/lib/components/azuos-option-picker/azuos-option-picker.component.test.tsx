@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Siren } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
@@ -219,5 +219,58 @@ describe('AzuosOptionPicker with people', () => {
     );
 
     expect(document.querySelector('[data-slot="avatar"]')).toBeNull();
+  });
+});
+
+/* Num diálogo estreito as pastilhas ficam numa linha só: o trilho rola por dentro, com setas. */
+describe('AzuosOptionPicker in a narrow place', () => {
+  const SIX = MANY.slice(0, 6);
+
+  // feliz
+  it('keeps the pills on one line that scrolls inside, with the arrow of the side that has more', async () => {
+    render(
+      <AzuosOptionPicker
+        data={{ value: 'dept-0', options: SIX }}
+        ui={{ ariaLabel: 'Departamento' }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+    const track = screen.getByRole('group', { name: 'Departamento' });
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 200 });
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 700 });
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    });
+
+    expect(track).toHaveClass('flex-nowrap', 'overflow-x-auto', 'scrollbar-none', 'rounded-full');
+    expect(track.className).not.toContain('flex-wrap');
+    expect(screen.getByRole('button', { name: 'Departamento 2' })).toHaveClass('shrink-0');
+    expect(screen.getByRole('button', { name: 'Ver próximas opções' })).toBeEnabled();
+  });
+
+  // triste
+  /* No formulário as três pastilhas dividem a linha e o nome comprido corta com "…", sem vazar. */
+  it('cuts a long pill label in the form instead of widening the field', () => {
+    render(
+      <AzuosOptionPicker
+        data={{
+          value: 'a',
+          options: [
+            { value: 'a', label: 'Manutenção corretiva emergencial fora do horário' },
+            { value: 'b', label: 'Preventiva' },
+          ],
+        }}
+        ui={{ ariaLabel: 'Tipo', fullWidth: true }}
+        actions={{ onChange: vi.fn() }}
+      />,
+    );
+
+    expect(screen.getByRole('group', { name: 'Tipo' })).toHaveClass('w-full', 'max-w-full');
+    expect(screen.getByText('Manutenção corretiva emergencial fora do horário')).toHaveClass(
+      'min-w-0',
+      'truncate',
+    );
+    expect(document.querySelector('[data-slot="scroll-arrow"]')).toBeNull();
   });
 });

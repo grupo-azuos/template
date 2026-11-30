@@ -191,3 +191,70 @@ export const InsideACard: Story = {
     </div>
   ),
 };
+
+const WIDE_COLUMNS = ['Cidade', 'Departamento', 'Prazo', 'Prioridade', 'Cliente', 'Contrato'];
+
+/**
+ * Caso limite: tabela LARGA (muitas colunas), que rola para o lado. A coluna de ações fica presa à
+ * direita e, no hover — ou com o menu da linha aberto —, a linha inteira acende como UMA
+ * superfície: a célula presa acende junto, no mesmo tom e no mesmo instante, sem segunda camada.
+ * Passe o mouse de uma linha para a de baixo: a célula presa acompanha a linha, sem atraso.
+ */
+export const WideWithStickyActions: Story = {
+  render: () => (
+    <div className="w-[36rem]">
+      <AzuosTable>
+        <AzuosTableHeader>
+          <AzuosTableRow>
+            <AzuosTableHead>Tarefa</AzuosTableHead>
+            {WIDE_COLUMNS.map((column) => (
+              <AzuosTableHead key={column}>{column}</AzuosTableHead>
+            ))}
+            <AzuosTableActionsHead />
+          </AzuosTableRow>
+        </AzuosTableHeader>
+        <AzuosTableBody>
+          {ROWS.map((row) => (
+            <AzuosTableRow key={row.title}>
+              <AzuosTableCell className="font-medium whitespace-nowrap">{row.title}</AzuosTableCell>
+              {WIDE_COLUMNS.map((column) => (
+                <AzuosTableCell key={column} className="whitespace-nowrap">
+                  {`${column} de ${row.owner}`}
+                </AzuosTableCell>
+              ))}
+              <RowActions title={row.title} />
+            </AzuosTableRow>
+          ))}
+        </AzuosTableBody>
+      </AzuosTable>
+    </div>
+  ),
+};
+
+/**
+ * A tabela que ABRE O REGISTRO: a linha inteira é clicável (`actions.onOpen`) — clique em qualquer
+ * célula, ou Tab até a linha e Enter. A coluna de ações tem o clique dela e não abre junto.
+ */
+export const RowsThatOpen: Story = {
+  render: () => (
+    <AzuosTable>
+      <Head />
+      <AzuosTableBody>
+        {ROWS.map((row) => (
+          <AzuosTableRow
+            key={row.title}
+            aria-label={`Abrir a tarefa ${row.title}`}
+            actions={{ onOpen: fn() }}
+          >
+            <AzuosTableCell className="font-medium">{row.title}</AzuosTableCell>
+            <AzuosTableCell>{row.owner}</AzuosTableCell>
+            <AzuosTableCell>
+              <AzuosStatusBadge data={{ label: row.status }} ui={{ tone: row.tone, size: 'sm' }} />
+            </AzuosTableCell>
+            <RowActions title={row.title} />
+          </AzuosTableRow>
+        ))}
+      </AzuosTableBody>
+    </AzuosTable>
+  ),
+};

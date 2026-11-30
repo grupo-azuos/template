@@ -108,12 +108,67 @@ export function AzuosTableHead({ className, ...rest }: ComponentProps<typeof Tab
 
 /**
  * A linha: divisória mais leve que a borda de fora, e nenhuma depois da última. O hover é o véu do
- * card (`--hover-veil`), para linha e card responderem ao mouse no mesmo tom.
+ * card (`--hover-veil`), para linha e card responderem ao mouse no mesmo tom — e o MESMO véu com o
+ * menu da linha aberto (o shadcn usava outro cinza, `bg-muted/50`, que a célula presa não acompanhava).
+ *
+ * A linha acende como UMA superfície: a célula presa à direita (`table-sticky-end`) segue estes
+ * mesmos estados, com a mesma cor e a mesma transição (ver `tokens.css`).
+ *
+ * A LINHA QUE ABRE O REGISTRO (`actions.onOpen`) é clicável INTEIRA, não só o título: o clique em
+ * qualquer ponto dela abre, e pelo teclado ela recebe o foco (Tab) e abre com Enter ou Espaço. Dê
+ * o nome do que abre em `aria-label` ("Abrir a tarefa Ligar para o cliente"). O que tem clique
+ * próprio dentro dela — a coluna de ações, um link, um botão, um campo — não abre a linha junto.
  */
-export function AzuosTableRow({ className, ...rest }: ComponentProps<typeof TableRow>) {
+export type AzuosTableRowProps = ComponentProps<typeof TableRow> & {
+  actions?: { onOpen?: () => void };
+};
+
+/** O que tem clique próprio dentro da linha: clicar nele não abre o registro. */
+const OWN_CLICK_SELECTOR =
+  'a, button, input, textarea, select, label, [role="button"], [role="menuitem"], [data-slot="table-actions-cell"]';
+
+/**
+ * O clique abre o registro? Sim, em qualquer ponto da linha; não, no que tem clique próprio dentro
+ * dela, nem no que só pertence a ela pelo React (um menu ou balão aberto no `portal`, fora da
+ * linha na página, cujo clique sobe pela árvore do React até ela).
+ */
+export function rowOpensFrom(target: EventTarget | null, row: Element): boolean {
+  if (!(target instanceof Element) || !row.contains(target)) return false;
+  const owner = target.closest(OWN_CLICK_SELECTOR);
+
+  return !owner || owner === row || !row.contains(owner);
+}
+
+export function AzuosTableRow({
+  className,
+  actions,
+  onClick,
+  onKeyDown,
+  ...rest
+}: AzuosTableRowProps) {
+  const onOpen = actions?.onOpen;
+
   return (
     <TableRow
-      className={cn('border-border/60 hover:bg-hover-veil last:border-b-0', className)}
+      tabIndex={onOpen ? 0 : undefined}
+      data-opens={onOpen ? 'true' : undefined}
+      className={cn(
+        'border-border/60 hover:bg-hover-veil has-aria-expanded:bg-hover-veil last:border-b-0',
+        onOpen && 'focus-visible:bg-hover-veil cursor-pointer focus-visible:-outline-offset-2',
+        className,
+      )}
+      onClick={(event) => {
+        onClick?.(event);
+        if (onOpen && rowOpensFrom(event.target, event.currentTarget)) onOpen();
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        /* Só a tecla na PRÓPRIA linha: Enter num botão dentro dela é do botão. */
+        if (!onOpen || event.target !== event.currentTarget) return;
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        onOpen();
+      }}
       {...rest}
     />
   );
@@ -222,8 +277,9 @@ export function AzuosTableActionsHead({
 
 /**
  * A célula da COLUNA DE AÇÕES: estreita, numa linha só, PRESA À DIREITA (`table-sticky-end`, em
- * `tokens.css`) — na tabela larga que rola para o lado, o menu da linha continua à vista, com o
- * fundo do card e o véu da linha no hover. O clique nela não chega à linha clicável.
+ * `tokens.css`) — na tabela larga que rola para o lado, o menu da linha continua à vista. O fundo
+ * dela é opaco e acende JUNTO com a linha (mesma cor, mesma transição), sem camada a mais. O clique
+ * nela não chega à linha clicável.
  */
 export function AzuosTableActionsCell({
   className,
