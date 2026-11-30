@@ -68,6 +68,9 @@ Aviso de falha de ação (AzuosErrorState inline), quando houver
 Corpo
 ```
 
+Tela que lista registros não monta isso à mão: é a **tela de dados** (`AzuosDataView`, seção
+"Tela de dados" abaixo).
+
 Largura: `mx-auto w-full max-w-5xl px-4 sm:px-6`. Espaço entre blocos: `gap-5`.
 Uma ação principal por tela (azul). As outras são `secondary` ou `ghost`.
 
@@ -134,6 +137,78 @@ verbo. Enquanto confirma, nada fecha.
 - Ações do item à direita, como ícone `ghost` com `aria-label` (o nome aparece na dica).
 - Texto longo quebra linha (`break-words`), nunca empurra os botões.
 - Item concluído/inativo: `text-ink-500`, sem sumir.
+
+## Tela de dados — TODA tela que lista registros é assim
+
+Padrão aprovado pelo dono, igual nos 13 sistemas. Não existe outra forma de tela de lista: quem
+lista registros (tarefas, clientes, contratos, chamados, máquinas…) monta o `AzuosDataView`. O
+molde é a tela de **Tarefas** (`azuos-task-list-view` + `use-task-list.model.ts` +
+`task-data-view.util.ts`).
+
+De cima para baixo:
+
+1. **Cabeçalho**: título, uma linha do que é a tela e a ação principal. Exportar (Excel/Word/PDF)
+   só onde o dono pediu — não acrescente onde não existe.
+2. **Cards principais** (normalmente 4): o card de painel do grupo (`AzuosContentCard` com
+   `data.highlight`, na fileira `AzuosStatCardGrid`). Clicar filtra a lista e pinta o card
+   escolhido (o estado `isSelected` do padrão — nunca o card todo de azul, nunca ícone à direita);
+   clicar de novo tira o filtro. Um card escolhido por vez.
+3. **Outros indicadores** (`AzuosIndicatorChips`): selos menores, coloridos no tom do assunto
+   (ícone + rótulo + contagem), que quebram linha quando são muitos. Clicar filtra e fica marcado;
+   vários valem juntos e somam com os outros filtros (E); clicar de novo desmarca.
+4. **Barra de filtros** (um cartão, `AzuosCollapsibleFilters` com `ui.panel`):
+   - **Busca avançada** (`shared/src/domain/advanced-search.util.ts`): vários termos, cada um em
+     ALGUM campo do registro (nome, código, apelido, responsável, departamento…), sem acento, sem
+     maiúscula, com trecho de palavra; frase entre aspas busca junto.
+   - **UM filtro em destaque**: o mais usado da tela (o responsável, o departamento).
+   - **Botão "Filtros"** com a contagem dos filtros ativos (`AzuosFilterPanel`): abre o painel
+     **"Todos os filtros"** (popover, duas colunas, "Limpar tudo") com TODOS os outros filtros, cada
+     um com o nome em cima (`AzuosFilterField`) e o seletor do projeto (`AzuosSelectField`,
+     `AzuosComboboxField`; pessoa é `AzuosPersonPickerField` — regra `select-standard`). Escolha de
+     dois lados (Ocultar/Mostrar arquivadas) é `AzuosSegmentedControl`. Não há selos removíveis
+     embaixo da barra: a contagem fica no botão.
+5. **Lista / Cards** (`AzuosListToolbar` + `AzuosTableViewToggle`), **Cards por padrão**:
+   - Cards: grade `card-grid` de `AzuosContentCard` clicáveis (abrem o registro), todos do mesmo
+     tamanho, paginados (`AzuosPaginationBar` em cima e no pé).
+   - Lista: `AzuosTable` com rolagem infinita (`AzuosInfiniteScrollFooter`), a linha inteira abre o
+     registro (`AzuosTableRow` com `actions.onOpen`), ações só ícone na coluna presa à direita.
+
+O corpo segue a ordem de sempre (carregando → erro → vazio de verdade → filtro escondeu tudo →
+lista), e o `AzuosDataView` já faz isso.
+
+### Os arquivos do padrão
+
+| Peça | Arquivo |
+|---|---|
+| Busca avançada (regra pura) | `shared/src/domain/advanced-search.util.ts` |
+| Estado da tela (busca, destaque, painel, card, indicadores, modo, página) | `client/src/lib/hooks/use-data-view/use-data-view.ts` |
+| A montagem da tela | `client/src/lib/components/azuos-data-view/` |
+| Os selos de indicador | `client/src/lib/components/azuos-indicator-chips/` |
+| O botão "Filtros" + "Todos os filtros" | `client/src/lib/components/azuos-filter-panel/` |
+| A barra (com `ui.panel`) | `client/src/lib/components/azuos-collapsible-filters/` |
+| Cards por padrão | `client/src/lib/hooks/use-table-view/use-table-view.ts` |
+
+### Como montar (ou converter) uma tela de dados
+
+1. **Escolha, a partir do que a tela JÁ mostra ou filtra** (não invente dado): os 4 cards
+   principais, os outros indicadores, o filtro em destaque e os demais filtros. Contagem que a API
+   não dá é calculada no view-model a partir do que já vem — se não der, relate.
+2. **Escreva a definição** num `lib/view-models/<entidade>-data-view.util.ts` (molde:
+   `task-data-view.util.ts`): `searchFieldsOf` (os campos da busca), `cards`, `indicators`,
+   `featuredFilter` e `panelFilters`, cada um com a chave e a regra (`matches`). Teste feliz e triste
+   de cada recorte, com relógio fixo quando houver data.
+3. **No view-model**, busque a lista (até `MAX_PAGE_SIZE`) e passe para
+   `useDataView(lista, definição)`. Ele devolve a lista filtrada, a página (`visibleRows`), o
+   `paging`, as contagens e as ações. `hasFilter` decide entre "vazio de verdade" e "o filtro
+   escondeu tudo".
+4. **Na view da feature**, entregue ao `AzuosDataView`: rótulo, ícone e tom de cada card e
+   indicador (com a contagem do modelo), o filtro em destaque e os campos do painel prontos, e as
+   duas funções `renderCards` (os `<li>` com o `AzuosContentCard` clicável) e `renderTable` (a
+   `AzuosTable` com a linha clicável).
+5. **Apague** da tela antiga o que o padrão substitui: barra de filtros própria, resumo/progresso
+   solto, alternância e paginação montadas à mão.
+6. Story com Default, Lista, Filtrado, Carregando, Falha, Vazio e Filtro escondeu tudo; teste do
+   card, do indicador, do destaque e do painel.
 
 ## Acessibilidade (não é opcional)
 
