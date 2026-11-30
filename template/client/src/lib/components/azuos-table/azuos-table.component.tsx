@@ -108,12 +108,19 @@ export function AzuosTableHead({ className, ...rest }: ComponentProps<typeof Tab
 
 /**
  * A linha: divisória mais leve que a borda de fora, e nenhuma depois da última. O hover é o véu do
- * card (`--hover-veil`), para linha e card responderem ao mouse no mesmo tom.
+ * card (`--hover-veil`), para linha e card responderem ao mouse no mesmo tom — e o MESMO véu com o
+ * menu da linha aberto (o shadcn usava outro cinza, `bg-muted/50`, que a célula presa não acompanhava).
+ *
+ * A linha acende como UMA superfície: a célula presa à direita (`table-sticky-end`) segue estes
+ * mesmos estados, com a mesma cor e a mesma transição (ver `tokens.css`).
  */
 export function AzuosTableRow({ className, ...rest }: ComponentProps<typeof TableRow>) {
   return (
     <TableRow
-      className={cn('border-border/60 hover:bg-hover-veil last:border-b-0', className)}
+      className={cn(
+        'border-border/60 hover:bg-hover-veil has-aria-expanded:bg-hover-veil last:border-b-0',
+        className,
+      )}
       {...rest}
     />
   );
@@ -222,8 +229,9 @@ export function AzuosTableActionsHead({
 
 /**
  * A célula da COLUNA DE AÇÕES: estreita, numa linha só, PRESA À DIREITA (`table-sticky-end`, em
- * `tokens.css`) — na tabela larga que rola para o lado, o menu da linha continua à vista, com o
- * fundo do card e o véu da linha no hover. O clique nela não chega à linha clicável.
+ * `tokens.css`) — na tabela larga que rola para o lado, o menu da linha continua à vista. O fundo
+ * dela é opaco e acende JUNTO com a linha (mesma cor, mesma transição), sem camada a mais. O clique
+ * nela não chega à linha clicável.
  */
 export function AzuosTableActionsCell({
   className,

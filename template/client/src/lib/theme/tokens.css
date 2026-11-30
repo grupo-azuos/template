@@ -139,6 +139,10 @@
      da linha de lista ou tabela — o mesmo tom nos dois, e nos dois temas, porque segue o
      `--foreground` (escurece no claro, clareia no escuro). */
   --hover-veil: color-mix(in srgb, var(--foreground) 5%, transparent);
+  /* O MESMO VÉU, JÁ PINTADO SOBRE O CARD (opaco). É o fundo da célula presa da tabela no hover:
+     ela precisa ser opaca (o texto rola por baixo dela), e o véu transparente sobre o card dá
+     exatamente esta cor — então a linha e a célula presa acendem no mesmo tom. */
+  --hover-surface: color-mix(in srgb, var(--foreground) 5%, var(--card));
   --accent: #e5f0ff;
   --accent-foreground: #0050b8;
   --accent-strong: var(--yellow);
@@ -393,6 +397,7 @@
   --card-selected: #0a84ff;
   --card-selected-hover: #409cff;
   --hover-veil: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --hover-surface: color-mix(in srgb, var(--foreground) 7%, var(--card));
 }
 
 /* ==========================================================================
@@ -644,17 +649,37 @@
    A COLUNA PRESA À DIREITA DA TABELA (a das ações da linha).
 
    Na tabela larga que rola para o lado, o menu da linha continua à vista. Presa, a célula
-   precisa de FUNDO (o do card): sem ele, o texto que rola por baixo apareceria através do botão.
-   E no hover da linha ela leva o mesmo véu da linha POR CIMA do fundo — o véu é transparente,
-   e só o fundo dele deixaria a célula presa mais clara que o resto da linha.
+   precisa de FUNDO OPACO (o do card): sem ele, o texto que rola por baixo apareceria através do
+   botão.
+
+   A LINHA ACENDE COMO UMA SUPERFÍCIE SÓ. A linha pinta o véu transparente (`--hover-veil`) e a
+   célula presa, que cobre esse véu com o fundo dela, troca o PRÓPRIO fundo pelo véu já pintado
+   sobre o card (`--hover-surface`): mesma cor, sem segunda camada por cima. E troca com a MESMA
+   transição da linha (`transition-colors` do Tailwind: mesma duração, mesma curva), no mesmo
+   instante — antes o véu da célula era uma imagem de fundo, que não anima: ela acendia na hora
+   e a linha 150ms depois, e ao descer o mouse a célula de baixo "chegava" antes da linha.
+
+   Os mesmos estados da linha valem para a célula: hover, menu da linha aberto (`aria-expanded`)
+   e linha selecionada.
    ========================================================================== */
 @utility table-sticky-end {
   position: sticky;
   right: 0;
   background-color: var(--card);
+  transition-property: background-color;
+  transition-duration: var(--default-transition-duration, 150ms);
+  transition-timing-function: var(
+    --default-transition-timing-function,
+    cubic-bezier(0.4, 0, 0.2, 1)
+  );
 
-  tr:hover > & {
-    background-image: linear-gradient(var(--hover-veil), var(--hover-veil));
+  tr:hover > &,
+  tr:has([aria-expanded='true']) > & {
+    background-color: var(--hover-surface);
+  }
+
+  tr[data-state='selected'] > & {
+    background-color: var(--muted);
   }
 }
 

@@ -13,6 +13,7 @@ import {
   AzuosTableRow,
   AzuosTableText,
 } from './azuos-table.component';
+import tokensCss from '../../theme/tokens.css?raw';
 
 function renderTable(props: Parameters<typeof AzuosTable>[0] = {}) {
   return render(
@@ -220,5 +221,44 @@ describe('AzuosTableActionsCell', () => {
 
     expect(onAction).toHaveBeenCalledOnce();
     expect(onRow).not.toHaveBeenCalled();
+  });
+});
+
+/* A célula presa à direita tem fundo opaco. Se ela não acompanhar a linha — mesma cor, mesma
+   transição, mesmos estados —, o hover aparece em duas camadas e a célula acende fora de hora. */
+describe('AzuosTableRow with the sticky actions cell', () => {
+  const stickyRule = /@utility table-sticky-end \{([\s\S]*?)\n\}/.exec(tokensCss)?.[1] ?? '';
+
+  // feliz
+  it('lights the row and the sticky cell as one surface, with the same transition', () => {
+    expect(stickyRule).toContain('tr:hover > &');
+    expect(stickyRule).toContain("tr:has([aria-expanded='true']) > &");
+    expect(stickyRule).toContain('background-color: var(--hover-surface)');
+    expect(stickyRule).toContain('transition-property: background-color');
+    expect(stickyRule).toContain('var(--default-transition-duration');
+    /* O véu antigo era uma imagem de fundo: não anima, e por isso acendia antes da linha. */
+    expect(stickyRule).not.toContain('background-image');
+    expect(tokensCss).toMatch(
+      /--hover-surface: color-mix\(in srgb, var\(--foreground\) 5%, var\(--card\)\)/,
+    );
+  });
+
+  // triste
+  /* O shadcn pinta a linha com o menu aberto noutro cinza (`bg-muted/50`), que a célula presa não
+     tem: a linha usa o mesmo véu do hover. */
+  it('does not use a second gray for the row with the menu open', () => {
+    render(
+      <AzuosTable>
+        <AzuosTableBody>
+          <AzuosTableRow>
+            <AzuosTableCell>Revisar contrato</AzuosTableCell>
+          </AzuosTableRow>
+        </AzuosTableBody>
+      </AzuosTable>,
+    );
+    const row = screen.getByText('Revisar contrato').closest('tr');
+
+    expect(row).toHaveClass('hover:bg-hover-veil', 'has-aria-expanded:bg-hover-veil');
+    expect(row?.className).not.toContain('bg-muted/50');
   });
 });
