@@ -684,6 +684,20 @@
 }
 
 /* ==========================================================================
+   SEM BARRA DE ROLAGEM À VISTA (a caixa continua rolando: dedo, trackpad, teclado).
+
+   Para a caixa que tem navegação própria no lugar da barra — o quadro kanban, com as setas e o
+   indicador de posição. A barra nativa embaixo das colunas parecia que o quadro fora cortado.
+   ========================================================================== */
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ==========================================================================
    A GRADE DE CARTÕES DAS LISTAS.
 
    De 1 a 4 cartões por linha, e quem decide quantos é o ESPAÇO QUE A LISTA TEM, não a largura
