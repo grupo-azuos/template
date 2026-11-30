@@ -11,6 +11,13 @@ import { z } from 'zod';
  */
 export const envSchema = z.object({
   APP_ENV: z.enum(['dev', 'homo', 'prod']).default('dev'),
+  /* O nome do app (kebab-case), o mesmo que o `docker/komodo.sh` já calcula e que o admin-console
+     usa como slug do sistema: o token de máquina chega para `system:<APP_NAME>`. */
+  APP_NAME: z
+    .string()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    .max(64)
+    .default('template'),
   VALKEY_URL: z
     .url()
     .refine((value) => /^rediss?:\/\//.test(value))

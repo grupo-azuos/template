@@ -84,3 +84,10 @@
 /client/src/lib/components/azuos-person-(multi-)?picker-field/
 /client/src/lib/view-models/use-people\.model[^/]*$
 /client/src/lib/api/users\.api[^/]*$
+
+# CATÁLOGO DE NOTIFICAÇÕES PADRÃO (skill production-standard, "Como o sistema publica o que
+# notifica") — a rota de máquina que o admin-console lê, igual em todo sistema. Cada projeto muda
+# só a LISTA em shared/src/schemas/notification-catalog.ts, que fica fora desta lista. A trava do
+# token (lib/auth/machine-jwt e AdminConsoleMachineGuard) já é protegida em protected-auth.txt.
+/shared/src/schemas/notification-catalog\.schema(\.test)?\.ts$
+/server/src/modules/notification-catalog/

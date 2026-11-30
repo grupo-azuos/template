@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { NOTIFICATION_CATALOG } from './notification-catalog';
 import { paginatedSchema, paginationQuerySchema } from './pagination.schema';
 
 /**
@@ -27,22 +28,14 @@ export type NotificationSeverity = z.infer<typeof notificationSeveritySchema>;
 export const URGENT_READ_SECONDS = 10;
 
 /**
- * OS ASSUNTOS, com o nível padrão. O administrador decide, no perfil, quais o sistema notifica
- * e com que nível — o padrão é o que vale enquanto ninguém mexeu.
+ * OS ASSUNTOS, com o nível padrão — a lista de `notification-catalog.ts`, a MESMA que o
+ * admin-console lê pela rota de máquina. O administrador decide, no perfil, quais o sistema
+ * notifica e com que nível; o padrão é o que vale enquanto ninguém mexeu.
  *
- * Feature nova que avisa alguém ganha o assunto dela AQUI, e chama `NotificationsService.notify`
- * no service, com os ids de quem recebe.
+ * Feature nova que avisa alguém ganha o assunto dela LÁ (não aqui), e chama
+ * `NotificationsService.notify` no service, com os ids de quem recebe.
  */
-export const NOTIFICATION_TOPICS = {
-  'system.release': {
-    label: 'Versão nova do sistema',
-    description: 'O sistema foi atualizado — o que mudou.',
-    severity: 'info',
-  },
-} as const satisfies Record<
-  string,
-  { label: string; description: string; severity: NotificationSeverity }
->;
+export const NOTIFICATION_TOPICS = NOTIFICATION_CATALOG;
 
 export type NotificationTopic = keyof typeof NOTIFICATION_TOPICS;
 

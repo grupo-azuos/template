@@ -223,12 +223,19 @@ use o navegador em http://localhost:5009.
 - Criar tela de login, cadastro de usuário, senha, sessão, tabela de usuários, ou instalar
   biblioteca de autenticação. Mexer em `lib/auth`, `user.schema.ts` ou nos cabeçalhos
   `x-forwarded-user-*`. Isso é do auth-forward, e não é assunto deste repositório.
-  **Única exceção, decidida por quem administra:** o recebimento de avisos da shared-api
-  (`POST /api/v1/shared-events`). É uma rota de MÁQUINA, sem pessoa: o middleware de
-  `lib/auth` a dispensa da identidade encaminhada (como `/api/health`), e o gateway a leva
-  direto ao app. No MVP nenhuma rota atende esse caminho (responde 404). Ela só é implementada
-  na promoção para produção (skill `production-standard`), com o token de máquina conferido por
-  `jose`. Nenhuma outra rota pode usar essa dispensa, e `jose` não serve para login de pessoa.
+  **Únicas exceções, decididas por quem administra** — rotas de MÁQUINA, sem pessoa, que o
+  middleware de `lib/auth` dispensa da identidade encaminhada (como `/api/health`) e o gateway
+  leva direto ao app, cada uma presa a um token de máquina:
+  1. **O recebimento de avisos da shared-api** (`POST /api/v1/shared-events`). No MVP nenhuma
+     rota atende esse caminho (responde 404). Ela só é implementada na promoção para produção
+     (skill `production-standard`), com o token de máquina conferido por `jose`.
+  2. **As rotas internas do admin-console** (`/api/v1/internal/*`, ex.: o catálogo de
+     notificações). Toda rota dali leva `@UseGuards(AdminConsoleMachineGuard)`
+     (`lib/auth/admin-console-machine.guard.ts`): JWT EdDSA do admin-console, conferido pelo
+     JWKS dele, com `aud` `system:<APP_NAME>`, `sub` `app:admin-console` e escopo `read`. Rota
+     interna sem o guard é rota aberta para a internet — não existe.
+  Nenhuma outra rota pode usar essa dispensa, a identidade de máquina nunca vira pessoa (a
+  requisição segue sem `user`), e `jose` não serve para login de pessoa.
 - `npm install --force` ou `--legacy-peer-deps`.
 - Editar arquivo em `lib/components/ui/` ou `lib/hooks/ui/` (envolva num `azuos-*`),
   `routeTree.gen.ts` ou `server/drizzle/meta/`.
@@ -306,6 +313,11 @@ O menu (app-shell) e a tela "Meu perfil" são **iguais nos 13 sistemas do Grupo 
 - **Histórico** (skill `history-standard`): todo sistema tem a tabela, a API e a tela Histórico,
   último no menu, exatamente neste padrão. Toda escrita grava uma linha. O projeto muda só o
   vocabulário em `history.schema.ts`.
+- **O que o sistema notifica** (skill `production-standard`, seção "Como o sistema publica o que
+  notifica"): uma lista só, `shared/src/schemas/notification-catalog.ts`. Dela saem o "O que
+  notificar" do perfil, os assuntos de `NotificationsService.notify` e o catálogo que o
+  admin-console lê em `GET /api/v1/internal/notification-catalog`. Evento novo entra nessa lista
+  e ganha o `notify` no service da feature; o módulo `notification-catalog` não se edita.
 - Faltar a tela, o módulo ou a entrada no menu do Dashboard ou do Histórico reprova o CI (regra
   `standard-screens`).
 - **Biblioteca nova para algo que outro sistema já resolveu**: use a mesma, na mesma versão

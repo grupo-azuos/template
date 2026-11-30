@@ -12,6 +12,7 @@ import { DbModule } from './lib/db/db.module';
 import { DashboardBoardsModule } from './modules/dashboard-boards/dashboard-boards.module';
 import { HistoryModule } from './modules/history/history.module';
 import { HolidaysModule } from './modules/holidays/holidays.module';
+import { NotificationCatalogModule } from './modules/notification-catalog/notification-catalog.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { UsersModule } from './modules/users/users.module';
@@ -47,6 +48,7 @@ const CLIENT_DIST = join(__dirname, '..', '..', 'client', 'dist');
     HistoryModule,
     TasksModule,
     NotificationsModule,
+    NotificationCatalogModule,
     UsersModule,
     DashboardBoardsModule,
     HolidaysModule,

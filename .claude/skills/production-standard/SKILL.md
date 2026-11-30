@@ -40,7 +40,8 @@ SQLite + better-sqlite3 são só do MVP local. Para promover:
    no SIGTERM.
 3. Export/import dos dados existentes, gerado e testado. Nunca apontar o SQLite para uma URL
    PostgreSQL.
-4. Pacotes: `pg`, `@types/pg` (dev), `jose` quando houver JWT e `iovalkey` 0.4.0.
+4. Pacotes: `pg`, `@types/pg` (dev), `jose` quando houver JWT da shared-api e `iovalkey` 0.4.0
+   (as rotas internas do admin-console, §3.2, conferem o token sem `jose`).
 5. Nomes do banco em snake_case. O Valkey usa o namespace `<app>:<ambiente>`, montado no
    `docker/compose.yml`: não se digita no Infisical.
 6. `production.json` só muda depois da promoção implementada e testada. O contrato reprova SQLite
@@ -71,6 +72,46 @@ Implementar a rota é tudo ou nada. A referência é o Paralegal (`modules/share
 5. **Ao subir**, com os jobs ligados, busca o que ficou para trás.
 6. **O aviso não faz nada sozinho:** o que pede alguém aparece numa tela, e resolver só marca
    quem e quando. Nada se apaga.
+
+## 3.2 Rotas internas do admin-console (`/api/v1/internal/*`)
+
+O mesmo prefixo em todo sistema da casa, para o SERVIDOR do admin-console ler o sistema sem
+pessoa. O gateway (`docker/caddy/caddyfile`, `@admin_console_internal`) e o middleware de
+`lib/auth` (`INTERNAL_PATH_PREFIX`) já o deixam passar sem identidade — e já funciona no MVP, sem
+promoção: a conferência é do `node:crypto`, sem `jose`.
+
+1. **Guard:** toda rota dali leva `@UseGuards(AdminConsoleMachineGuard)`
+   (`lib/auth/admin-console-machine.guard.ts`). Rota interna sem o guard não existe.
+2. **Token:** JWT EdDSA de no máximo 5 min, conferido pelo JWKS do admin-console
+   (`<ADMIN_CONSOLE_URL>/api/oauth2/jwks`, nunca `jku`/`x5u` do token): `iss` = origem de
+   `ADMIN_CONSOLE_URL`, `aud` = `system:<APP_NAME>`, `sub` e `client_id` = `app:admin-console`,
+   escopo `read`. Qualquer falha é 401, sem dizer qual parte errou. Sem `ADMIN_CONSOLE_URL`,
+   recusa tudo.
+3. **Sem variável nova:** a origem é `ADMIN_CONSOLE_URL`; o slug é o `APP_NAME` que o
+   `docker/komodo.sh` já calcula e o `compose.yml` passa ao app. O slug do sistema no
+   admin-console tem de ser igual ao `APP_NAME`.
+4. **Pré-requisito no admin-console:** o app `admin-console` liberado no sistema (sem liberação
+   ele não tem token para pedir e marca "não liberado").
+5. A requisição segue sem `user`: nenhuma rota interna grava autoria nem age como pessoa.
+
+## 3.3 Como o sistema publica o que notifica
+
+O admin-console lê de cada sistema `GET /api/v1/internal/notification-catalog` e é lá que o
+administrador liga cada evento aos contextos do grupo (quem recebe, por qual canal).
+
+- **A lista é uma só:** `shared/src/schemas/notification-catalog.ts` (`NOTIFICATION_CATALOG`) —
+  a ÚNICA parte que cada sistema edita. Dela saem o catálogo publicado, o "O que notificar" do
+  perfil (`NOTIFICATION_TOPICS`) e os assuntos de `NotificationsService.notify`.
+- **Cada evento:** chave `<assunto>.<fato>` minúscula com ponto (até 80, nunca muda depois de
+  publicada), nome, descrição e nível padrão (`urgent|important|normal|info`). No máximo 200.
+  Tirar uma linha aposenta o evento: o admin-console marca o vínculo, sem apagar.
+- **Evento novo** entra na lista E ganha o `notify` no service da feature, depois de gravar.
+  Evento listado que o sistema não dispara é promessa falsa.
+- **Canônico, copiado como está:** `shared/src/schemas/notification-catalog.schema.ts` (o
+  contrato, igual ao `publishedNotificationCatalogSchema` do admin-console) e
+  `server/src/modules/notification-catalog/`, registrado no `app.module.ts`.
+- A resposta é `{ data: { events: [{ key, label, description, severity }] } }`; 404 o
+  admin-console lê como "não publica", e formato errado como "inválido".
 
 ## 4. Imagem e runtime
 
