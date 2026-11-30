@@ -3,11 +3,12 @@ import { useSyncExternalStore } from 'react';
 import { createPreferenceStore } from '../../utils/preference-store.util';
 
 /**
- * "Ver sempre em cartões" — uma preferência do SISTEMA, não de uma tela: quem prefere cartões liga
- * uma vez e toda lista do painel passa a abrir assim, em qualquer largura.
+ * Cards ou lista — uma preferência do SISTEMA, não de uma tela: quem escolhe liga uma vez e toda
+ * tela de dados passa a abrir assim.
  *
- * Sem preferência salva, a tela decide pela própria largura (cartões no celular, tabela no
- * monitor) — "automático" continua sendo o padrão de quem nunca tocou no botão.
+ * CARDS POR PADRÃO (padrão de tela de dados, skill `ui-standards`): quem nunca tocou no botão vê a
+ * grade de cards em qualquer largura. Quem escolhe a lista grava `auto` — a lista no computador e
+ * os cards no celular, onde a tabela não cabe.
  */
 
 export type TableView = 'auto' | 'cards';
@@ -16,7 +17,7 @@ const STORAGE_KEY = 'azuos-table-view';
 
 const store = createPreferenceStore<TableView>({
   key: STORAGE_KEY,
-  fallback: () => 'auto',
+  fallback: () => 'cards',
   parse: (raw) => (raw === 'cards' ? 'cards' : raw === 'auto' ? 'auto' : null),
 });
 
@@ -28,7 +29,7 @@ export type TableViewModel = {
 };
 
 export function useTableView(): TableViewModel {
-  const view = useSyncExternalStore(store.subscribe, store.read, () => 'auto' as const);
+  const view = useSyncExternalStore(store.subscribe, store.read, () => 'cards' as const);
 
   return {
     view,

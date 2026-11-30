@@ -53,12 +53,13 @@ describe('AzuosTableViewToggle', () => {
      preferência e o botão marcado apagaria sozinho — parecendo que o controle não funciona. */
   it('does nothing when the format in use is clicked again', async () => {
     render(<AzuosTableViewToggle />);
+    /* A preferência é do sistema (cards por padrão) e não zera entre testes: clica no que já vale. */
+    const inUse = screen
+      .getAllByRole('button')
+      .find((button) => button.getAttribute('aria-pressed') === 'true');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Ver em tabela' }));
+    await userEvent.click(inUse!);
 
-    expect(screen.getByRole('button', { name: 'Ver em tabela' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(inUse).toHaveAttribute('aria-pressed', 'true');
   });
 });

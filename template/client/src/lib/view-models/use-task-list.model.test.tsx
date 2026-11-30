@@ -13,6 +13,11 @@ vi.mock('../api/tasks.api', () => ({
 
 const { tasksApi } = await import('../api/tasks.api');
 
+/* Cards por padrão; estes testes olham a LISTA (a tabela), que é quem escolheu "Ver em tabela". */
+vi.mock('../hooks/use-table-view/use-table-view', () => ({
+  useTableView: () => ({ view: 'auto', forceCards: false, actions: { onToggle: () => undefined } }),
+}));
+
 function wrapper({ children }: { children: ReactNode }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
