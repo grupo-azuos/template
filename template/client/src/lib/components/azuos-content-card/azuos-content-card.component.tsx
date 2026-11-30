@@ -42,6 +42,19 @@ import { Skeleton } from '../ui/skeleton';
  * Com `actions.onOpen`, o card inteiro é o botão que abre o registro — ou liga o filtro, no card
  * de painel (`state.isSelected` pinta o escolhido). Tudo que tem ação própria (link, botões, menu)
  * sobe acima dele (`z-20`). O card NÃO se mexe no hover: nem sobe, nem muda a sombra.
+ *
+ * NA GRADE, TODO CARD TEM O MESMO TAMANHO E AS MESMAS POSIÇÕES:
+ * - o card ocupa a ALTURA TODA do lugar dele (`h-full`): a grade estica os itens até o mais alto
+ *   da fileira, e o card vai junto — nenhum fica mais baixo, nem deslocado, e o rodapé fica
+ *   sempre colado embaixo;
+ * - o card de REGISTRO e o de PAINEL (os que abrem, têm rodapé, números ou o número grande)
+ *   RESERVAM as linhas do cabeçalho: o título tem sempre DUAS linhas (corta com "…", o inteiro no
+ *   balão) e o espaço delas existe mesmo com o título curto; o código e a linha de apoio têm UMA
+ *   linha cada. Um nome comprido não empurra para baixo os números, o corpo nem o rodapé. Para a
+ *   linha de apoio (ou o código) ficar reservada num registro que não a tem, passe `meta: null`
+ *   (`undefined` é "este card não tem esta linha"). O bloco de conteúdo (uma seção de tela) não
+ *   reserva nada: o cabeçalho dele tem o tamanho do que está escrito. `ui.reservesLines` decide
+ *   à mão, quando a regra não acertar.
  */
 export type AzuosContentCardTag = { label: string; tone?: AzuosCardTone | null };
 
@@ -108,6 +121,12 @@ export type AzuosContentCardProps = {
     isBodyFilling?: boolean;
     /** Classe extra do cabeçalho (a alça de arrastar do bloco, montando o painel). */
     headerClassName?: string;
+    /**
+     * Reservar as linhas do cabeçalho (título em duas, código e apoio em uma), para os cards da
+     * grade terem as partes no mesmo lugar. Sem esta prop: o registro e o card de painel
+     * reservam, o bloco de conteúdo não (ver `reservesHeaderLines`).
+     */
+    reservesLines?: boolean;
   };
   state?: {
     isMenuDisabled?: boolean;
@@ -138,12 +157,12 @@ export function AzuosContentCard({ data, ui, state, actions }: AzuosContentCardP
   return (
     <AzuosCardSurface
       data={{ label: accessibleNameOf(data, state, actions) }}
-      ui={{ className: cn('flex flex-col text-left', ui?.className) }}
+      ui={{ className: cn('flex h-full flex-col text-left', ui?.className) }}
       state={{ isSelected: state?.isSelected, isDisabled: state?.isLoading }}
       actions={openActionOf(actions)}
     >
       <ContentCardStrip data={data} ui={ui} slot={slot} />
-      <ContentCardHeader data={data} ui={ui} state={state} actions={actions} />
+      <ContentCardHeader data={data} ui={ui} state={state} actions={actions} slot={slot} />
       <ContentCardHighlight data={data} state={state} slot={slot} />
       <ContentCardBody data={data} ui={ui} />
       <ContentCardMetrics data={data} ui={ui} slot={slot} />
@@ -170,6 +189,24 @@ export function accessibleNameOf(
 
 function openActionOf(actions: AzuosContentCardProps['actions']) {
   return actions?.onOpen ? { onClick: actions.onOpen } : undefined;
+}
+
+/**
+ * O card reserva as linhas do cabeçalho? O de REGISTRO e o de PAINEL — os que abrem, têm rodapé,
+ * números ou o número grande — moram em grade, ao lado de outros iguais: reservam. O BLOCO de
+ * conteúdo (só título e corpo) é uma seção de tela sozinha: não reserva, senão o título curto
+ * ganharia uma linha vazia embaixo. `ui.reservesLines` decide à mão.
+ */
+export function reservesHeaderLines(
+  data: AzuosContentCardProps['data'],
+  ui: AzuosContentCardProps['ui'],
+  actions: AzuosContentCardProps['actions'],
+): boolean {
+  if (ui?.reservesLines !== undefined) return ui.reservesLines;
+
+  return Boolean(
+    actions?.onOpen || data.footer || data.highlight || data.metrics?.length || ui?.metrics,
+  );
 }
 
 /** A situação cresce até o rodapé: os cartões da mesma linha têm a mesma altura. */
@@ -199,10 +236,10 @@ function ContentCardStrip({ data, ui, slot }: PartProps) {
   return (
     <div
       data-slot={`${slot}-strip`}
-      className="flex items-center justify-between gap-2 bg-muted px-4 py-1.5 text-xs font-semibold"
+      className="bg-muted flex items-center justify-between gap-2 px-4 py-1.5 text-xs font-semibold"
     >
       <ContentCardStatus status={data.status ?? null} />
-      <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+      <span className="text-muted-foreground flex min-w-0 items-center gap-2">
         {(data.tags ?? []).map((tag) => (
           <ContentCardTag key={tag.label} tag={tag} />
         ))}
@@ -287,7 +324,7 @@ function ContentCardLeading({ data, ui, slot }: PartProps) {
       alt={`Foto de ${data.title}`}
       loading="lazy"
       data-slot={`${slot}-thumbnail`}
-      className="size-12 shrink-0 rounded-icon bg-muted object-cover shadow-xs"
+      className="rounded-icon bg-muted size-12 shrink-0 object-cover shadow-xs"
     />
   );
 }
@@ -303,7 +340,7 @@ function ContentCardIcon({ ui }: Pick<AzuosContentCardProps, 'ui'>) {
       aria-label={label}
       aria-hidden={label ? undefined : true}
       className={cn(
-        'inline-flex size-9 shrink-0 items-center justify-center rounded-icon shadow-xs',
+        'rounded-icon inline-flex size-9 shrink-0 items-center justify-center shadow-xs',
         cardToneClasses(ui?.iconTone).dot,
       )}
     >
@@ -312,40 +349,68 @@ function ContentCardIcon({ ui }: Pick<AzuosContentCardProps, 'ui'>) {
   );
 }
 
-function ContentCardHeader({ data, ui, state, actions }: PartProps) {
+function ContentCardHeader({ data, ui, state, actions, slot = 'content-card' }: PartProps) {
   /* Sem título, não há cabeçalho: o conteúdo é o card inteiro. */
   if (!data.title) return null;
 
   return (
     <div
-      data-slot={`${ui?.slot ?? 'content-card'}-header`}
+      data-slot={`${slot}-header`}
       className={cn(
         'flex items-start gap-3 px-4',
         hasStrip(data, ui) ? 'pt-3' : 'pt-4',
         ui?.headerClassName,
       )}
     >
-      <ContentCardLeading data={data} ui={ui} slot={ui?.slot ?? 'content-card'} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <ContentCardTitle data={data} actions={actions} />
-        <ContentCardCode data={data} />
-        <ContentCardMeta meta={data.meta} />
-      </div>
+      <ContentCardLeading data={data} ui={ui} slot={slot} />
+      <ContentCardHeading
+        data={data}
+        actions={actions}
+        slot={slot}
+        isReserved={reservesHeaderLines(data, ui, actions)}
+      />
       {ui?.tools ? <span className="relative z-20 shrink-0">{ui.tools}</span> : null}
       <ContentCardMenu data={data} state={state} actions={actions} />
     </div>
   );
 }
 
+/** O título, o código e a linha de apoio — com as linhas reservadas no card de grade. */
+function ContentCardHeading({
+  data,
+  actions,
+  slot,
+  isReserved,
+}: Pick<PartProps, 'data' | 'actions'> & { slot: string; isReserved: boolean }) {
+  return (
+    <div data-slot={`${slot}-heading`} className="flex min-w-0 flex-1 flex-col">
+      <ContentCardTitle data={data} actions={actions} slot={slot} isReserved={isReserved} />
+      <ContentCardCode data={data} isReserved={isReserved} />
+      <ContentCardMeta meta={data.meta} slot={slot} isReserved={isReserved} />
+    </div>
+  );
+}
+
 /**
- * O título. Cortado, mostra o inteiro no balão do projeto, nunca no `title` do navegador. O balão
- * fica acima do botão do card (`z-20`), e o clique no título abre o registro igual.
+ * O título, em no máximo DUAS linhas. Cortado, mostra o inteiro no balão do projeto, nunca no
+ * `title` do navegador. O balão fica acima do botão do card (`z-20`), e o clique no título abre o
+ * registro igual. No card de grade, as duas linhas existem mesmo com o título curto
+ * (`min-h-[2lh]`): o que vem embaixo começa sempre na mesma altura.
  */
-function ContentCardTitle({ data, actions }: Pick<PartProps, 'data' | 'actions'>) {
+function ContentCardTitle({
+  data,
+  actions,
+  slot,
+  isReserved,
+}: Pick<PartProps, 'data' | 'actions'> & { slot: string; isReserved: boolean }) {
   return (
     <AzuosTooltip data={{ content: data.title }}>
       <h3
-        className="relative z-20 line-clamp-2 w-fit text-sm leading-tight font-semibold break-words group-data-[selected=true]/card:text-on-card-selected"
+        data-slot={`${slot}-title`}
+        className={cn(
+          'group-data-[selected=true]/card:text-on-card-selected relative z-20 line-clamp-2 w-fit text-sm leading-tight font-semibold break-words',
+          isReserved && 'min-h-[2lh]',
+        )}
         onClick={actions?.onOpen}
       >
         {data.title}
@@ -354,10 +419,30 @@ function ContentCardTitle({ data, actions }: Pick<PartProps, 'data' | 'actions'>
   );
 }
 
-function ContentCardMeta({ meta }: { meta?: string | null }) {
-  if (!meta) return null;
+/**
+ * A linha de apoio: UMA linha, cortada com "…". No card de grade, `meta: null` guarda o lugar dela
+ * (a linha vazia), para o registro sem apoio alinhar com os vizinhos que têm.
+ */
+function ContentCardMeta({
+  meta,
+  slot,
+  isReserved,
+}: {
+  meta?: string | null;
+  slot: string;
+  isReserved: boolean;
+}) {
+  if (!meta && !(isReserved && meta !== undefined)) return null;
 
-  return <span className="truncate text-xs text-muted-foreground">{meta}</span>;
+  return (
+    <span
+      data-slot={`${slot}-meta`}
+      aria-hidden={meta ? undefined : true}
+      className="text-muted-foreground min-h-[1lh] truncate text-xs"
+    >
+      {meta}
+    </span>
+  );
 }
 
 /** O menu de três pontinhos mora no canto do cabeçalho, acima do botão do card. */
@@ -405,11 +490,11 @@ function ContentCardHighlight({
       data-slot={`${slot}-highlight`}
       className="flex flex-wrap items-baseline gap-x-2 px-4 pt-3"
     >
-      <p className="text-3xl font-bold tracking-tight text-foreground tabular-nums group-data-[selected=true]/card:text-on-card-selected">
+      <p className="text-foreground group-data-[selected=true]/card:text-on-card-selected text-3xl font-bold tracking-tight tabular-nums">
         {data.highlight.value}
       </p>
       {data.highlight.hint ? (
-        <p className="text-xs text-muted-foreground group-data-[selected=true]/card:text-on-card-selected">
+        <p className="text-muted-foreground group-data-[selected=true]/card:text-on-card-selected text-xs">
           {data.highlight.hint}
         </p>
       ) : null}
@@ -417,11 +502,17 @@ function ContentCardHighlight({
   );
 }
 
-function ContentCardCode({ data }: Pick<AzuosContentCardProps, 'data'>) {
+function ContentCardCode({
+  data,
+  isReserved,
+}: Pick<AzuosContentCardProps, 'data'> & { isReserved: boolean }) {
+  /* No card de grade, `code: null` guarda a linha do código, como a linha de apoio. */
+  if (!data.code && isReserved && data.code !== undefined)
+    return <span aria-hidden="true" className="mt-0.5 min-h-[1lh] font-mono text-xs" />;
   if (!data.code) return null;
   if (!data.codeHref)
     return (
-      <span className="mt-0.5 truncate font-mono text-xs text-muted-foreground">{data.code}</span>
+      <span className="text-muted-foreground mt-0.5 truncate font-mono text-xs">{data.code}</span>
     );
 
   return (
@@ -429,7 +520,7 @@ function ContentCardCode({ data }: Pick<AzuosContentCardProps, 'data'>) {
       href={data.codeHref}
       target="_blank"
       rel="noopener noreferrer"
-      className="relative z-20 mt-0.5 truncate font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
+      className="text-muted-foreground hover:text-foreground relative z-20 mt-0.5 truncate font-mono text-xs hover:underline"
     >
       {data.code}
     </a>
@@ -447,21 +538,21 @@ function ContentCardMetrics({ data, ui, slot }: PartProps) {
         <span
           key={cell.key}
           data-slot={`${slot}-${cell.key}`}
-          className="flex min-w-0 flex-col items-center rounded-control bg-muted py-1.5"
+          className="rounded-control bg-muted flex min-w-0 flex-col items-center py-1.5"
         >
           {cell.isText ? (
             /* A palavra quebra em até duas linhas (com hífen) em vez de virar "Infraestr…". */
             <span className="flex min-h-8 max-w-full items-center px-1">
-              <span className="line-clamp-2 text-center text-xs leading-tight font-semibold break-words hyphens-auto text-foreground">
+              <span className="text-foreground line-clamp-2 text-center text-xs leading-tight font-semibold break-words hyphens-auto">
                 {cell.value}
               </span>
             </span>
           ) : (
-            <span className="max-w-full truncate px-1 text-base font-bold text-foreground tabular-nums">
+            <span className="text-foreground max-w-full truncate px-1 text-base font-bold tabular-nums">
               {cell.value}
             </span>
           )}
-          <span className="flex max-w-full items-center gap-1 px-1 text-xs text-muted-foreground">
+          <span className="text-muted-foreground flex max-w-full items-center gap-1 px-1 text-xs">
             <span
               aria-hidden="true"
               className={cn(
@@ -516,7 +607,7 @@ function ContentCardFooter({ data, ui, actions, slot }: PartProps) {
   return (
     <div
       data-slot={`${slot}-footer`}
-      className="mt-3 flex items-center gap-2.5 border-t border-border px-4 py-3"
+      className="border-border mt-3 flex items-center gap-2.5 border-t px-4 py-3"
     >
       {/* Sem ícone, o rosto abre o rodapé; com ícone, o rosto fica depois do texto. */}
       <ContentCardFooterLead icon={icon} person={person} />
@@ -544,7 +635,7 @@ function ContentCardFooterLead({
   icon?: LucideIcon;
   person: AzuosContentCardPerson | null;
 }) {
-  if (Icon) return <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />;
+  if (Icon) return <Icon aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />;
   if (!person) return null;
 
   return <ContentCardFace person={person} />;
@@ -579,7 +670,7 @@ function ContentCardFooterText({
       <span className="truncate text-xs font-semibold">{footer.title}</span>
       {/* Quebra em vez de cortar: no cartão estreito a data perdia o ano. */}
       {footer.subtitle ? (
-        <span className="text-xs leading-tight break-words text-muted-foreground">
+        <span className="text-muted-foreground text-xs leading-tight break-words">
           {footer.subtitle}
         </span>
       ) : null}
@@ -592,7 +683,7 @@ function ContentCardPill({ label }: { label: string }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex control-sm shrink-0 items-center gap-1 rounded-button bg-muted px-2.5 text-xs font-medium text-muted-foreground"
+      className="control-sm rounded-button bg-muted text-muted-foreground inline-flex shrink-0 items-center gap-1 px-2.5 text-xs font-medium"
     >
       {label}
       <ArrowRight className="size-3.5" />

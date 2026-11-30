@@ -132,3 +132,42 @@ export const Block: Story = {
     },
   },
 };
+
+const GRID_NAMES = [
+  'Padaria Bom Dia',
+  'Controle Fiscal e Tributário das filiais do grupo econômico de Uberlândia e região',
+  'Oficina Central',
+];
+
+/**
+ * Caso limite: a GRADE com nomes de tamanhos diferentes e um registro sem linha de apoio. Os três
+ * cards têm a mesma largura e a MESMA ALTURA, alinhados no topo; o título reserva duas linhas
+ * (o comprido corta com "…", inteiro no balão), a linha de apoio reserva uma (`meta: null`), e as
+ * caixinhas de número e o rodapé ficam na mesma altura nos três.
+ */
+export const GridSameSize: Story = {
+  decorators: [
+    (Story) => (
+      <div className="w-[56rem]">
+        <Story />
+      </div>
+    ),
+  ],
+  render: (args) => (
+    <ul className="card-grid">
+      {GRID_NAMES.map((title, index) => (
+        <li key={title}>
+          <AzuosContentCard
+            {...args}
+            data={{
+              ...args.data,
+              label: `Abrir ${title}`,
+              title,
+              meta: index === 2 ? null : args.data.meta,
+            }}
+          />
+        </li>
+      ))}
+    </ul>
+  ),
+};

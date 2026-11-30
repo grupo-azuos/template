@@ -134,7 +134,12 @@ export function AzuosDashboardHeroCard({ data, ui }: AzuosDashboardHeroCardProps
     >
       <AzuosContentCard
         data={{ label: name, title: data.eyebrow ?? 'Alerta do dia', meta: data.timestamp ?? null }}
-        ui={{ leading: <HeroZuzu zuzu={data.zuzu} />, body: <HeroMessage data={data} /> }}
+        /* `h-auto`: o destaque é um bloco, com os números embaixo — não estica até o fim da região. */
+        ui={{
+          leading: <HeroZuzu zuzu={data.zuzu} />,
+          body: <HeroMessage data={data} />,
+          className: 'h-auto',
+        }}
       />
       <DashboardStatsGrid stats={data.stats} />
       {ui?.children ? <div>{ui.children}</div> : null}
